@@ -35,12 +35,17 @@
 
     const toast = document.createElement('div');
     toast.className = 'toast-flotante-pos';
-    toast.innerHTML =
-      '<i class="material-icons" style="color:#38bdf8;font-size:1.2rem;">' +
-      (iconoNombre || 'check_circle') +
-      '</i><span>' +
-      mensaje +
-      '</span>';
+    toast.setAttribute('role', 'status');
+    toast.setAttribute('aria-live', 'polite');
+    toast.setAttribute('aria-atomic', 'true');
+    const icono = document.createElement('i');
+    icono.className = 'material-icons';
+    icono.setAttribute('aria-hidden', 'true');
+    icono.textContent = iconoNombre || 'check_circle';
+    const texto = document.createElement('span');
+    texto.textContent = mensaje;
+    toast.appendChild(icono);
+    toast.appendChild(texto);
     document.body.appendChild(toast);
 
     setTimeout(function () {
@@ -126,6 +131,192 @@
   document.addEventListener('DOMContentLoaded', function () {
     iniciarTema();
 
+    function iniciarAyudasAccesibilidad() {
+      const raices = document.documentElement;
+      const mains = Array.from(document.querySelectorAll('main'));
+      mains.forEach(function (main, indice) {
+        if (!main.id) main.id = indice === 0 ? 'contenido-principal' : 'contenido-principal-' + indice;
+        if (!main.hasAttribute('tabindex')) main.setAttribute('tabindex', '-1');
+      });
+
+      const enlaceSaltar = document.createElement('a');
+      enlaceSaltar.className = 'enlace-saltar-contenido';
+      enlaceSaltar.href = '#contenido-principal';
+      enlaceSaltar.textContent = 'Saltar al contenido principal';
+      enlaceSaltar.addEventListener('click', function (evento) {
+        evento.preventDefault();
+        const principalVisible =
+          document.querySelector('.layout-app-pc:not(.oculto) main') ||
+          document.querySelector('#pantalla-login') ||
+          document.querySelector('main');
+        if (!principalVisible) return;
+        if (principalVisible.id) {
+          enlaceSaltar.href = '#' + principalVisible.id;
+        }
+        principalVisible.focus();
+        principalVisible.scrollIntoView({ block: 'start' });
+      });
+      document.body.insertBefore(enlaceSaltar, document.body.firstChild);
+
+      const contenedor = document.createElement('div');
+      contenedor.className = 'herramientas-accesibilidad';
+      contenedor.innerHTML =
+        '<button type="button" class="boton-accesibilidad-flotante" aria-label="Abrir herramientas de accesibilidad y ayuda" aria-expanded="false" aria-controls="panel-accesibilidad">' +
+        '<i class="material-icons" aria-hidden="true">accessibility_new</i>' +
+        '<span class="tooltip-accesibilidad-flotante" aria-hidden="true">Accesibilidad y ayuda</span>' +
+        '</button>' +
+        '<section class="panel-accesibilidad" id="panel-accesibilidad" aria-labelledby="titulo-panel-accesibilidad" hidden>' +
+        '<div class="encabezado-panel-accesibilidad">' +
+        '<h2 id="titulo-panel-accesibilidad">Accesibilidad y ayuda</h2>' +
+        '<button type="button" class="boton-cerrar-accesibilidad" aria-label="Cerrar herramientas de accesibilidad">' +
+        '<i class="material-icons" aria-hidden="true">close</i></button>' +
+        '</div>' +
+        '<p class="texto-ayuda-accesibilidad">Ajusta la presentación a tu preferencia. Estos cambios se conservan en este navegador.</p>' +
+        '<div class="controles-tamano-texto" role="group" aria-label="Tamaño del texto">' +
+        '<span>Tamaño del texto</span>' +
+        '<div><button type="button" data-a11y-tamano="-1" aria-label="Disminuir tamaño del texto">A−</button>' +
+        '<output id="valor-tamano-accesibilidad" aria-live="polite">Normal</output>' +
+        '<button type="button" data-a11y-tamano="1" aria-label="Aumentar tamaño del texto">A+</button></div>' +
+        '</div>' +
+        '<div class="opciones-accesibilidad">' +
+        '<button type="button" data-a11y-opcion="contraste" aria-pressed="false">Alto contraste</button>' +
+        '<button type="button" data-a11y-opcion="enlaces" aria-pressed="false">Subrayar enlaces</button>' +
+        '<button type="button" data-a11y-opcion="movimiento" aria-pressed="false">Reducir movimiento</button>' +
+        '</div>' +
+        '<button type="button" class="boton-restablecer-accesibilidad">Restablecer ajustes</button>' +
+        '<div class="ayuda-teclado-accesibilidad">' +
+        '<h3>Ayuda de teclado</h3>' +
+        '<ul><li><kbd>Tab</kbd> y <kbd>Mayús</kbd> + <kbd>Tab</kbd>: recorrer controles.</li>' +
+        '<li><kbd>Enter</kbd> o <kbd>Espacio</kbd>: activar el control enfocado.</li>' +
+        '<li><kbd>Esc</kbd>: cerrar este panel o ventanas abiertas.</li>' +
+        '<li>Usa <kbd>Ctrl</kbd> + <kbd>+</kbd>/<kbd>−</kbd> para ampliar o reducir la página.</li></ul>' +
+        '<a href="Accesibilidad.html">Ver información de accesibilidad del proyecto</a>' +
+        '</div></section>';
+      document.body.appendChild(contenedor);
+
+      const anuncioAccesible = document.createElement('div');
+      anuncioAccesible.className = 'texto-solo-lector';
+      anuncioAccesible.setAttribute('role', 'status');
+      anuncioAccesible.setAttribute('aria-live', 'polite');
+      anuncioAccesible.setAttribute('aria-atomic', 'true');
+      document.body.appendChild(anuncioAccesible);
+      window.anunciarAccesibilidadPOS = function (mensaje) {
+        anuncioAccesible.textContent = '';
+        window.setTimeout(function () {
+          anuncioAccesible.textContent = mensaje;
+        }, 50);
+      };
+
+      const botonPanel = contenedor.querySelector('.boton-accesibilidad-flotante');
+      const panel = contenedor.querySelector('.panel-accesibilidad');
+      const botonCerrar = contenedor.querySelector('.boton-cerrar-accesibilidad');
+      const salidaTamano = contenedor.querySelector('#valor-tamano-accesibilidad');
+      const tamanos = ['normal', 'grande', 'muy-grande'];
+      const etiquetasTamanos = ['Normal', 'Grande', 'Muy grande'];
+      const opciones = {
+        contraste: 'a11y-alto-contraste',
+        enlaces: 'a11y-enlaces-subrayados',
+        movimiento: 'a11y-reducir-movimiento'
+      };
+      let indiceTamano = 0;
+      try {
+        const ajustesGuardados = JSON.parse(
+          localStorage.getItem('elpuntotech_accesibilidad') || '{}'
+        );
+        indiceTamano = Math.max(0, Math.min(2, Number(ajustesGuardados.tamano) || 0));
+        Object.keys(opciones).forEach(function (clave) {
+          raices.classList.toggle(opciones[clave], ajustesGuardados[clave] === true);
+        });
+      } catch (e) {}
+
+      function guardarAjustes() {
+        try {
+          const ajustes = { tamano: indiceTamano };
+          Object.keys(opciones).forEach(function (clave) {
+            ajustes[clave] = raices.classList.contains(opciones[clave]);
+          });
+          localStorage.setItem('elpuntotech_accesibilidad', JSON.stringify(ajustes));
+        } catch (e) {}
+      }
+
+      function sincronizarControles() {
+        tamanos.forEach(function (clase) {
+          raices.classList.remove('a11y-texto-' + clase);
+        });
+        if (indiceTamano > 0) {
+          raices.classList.add('a11y-texto-' + tamanos[indiceTamano]);
+        }
+        salidaTamano.textContent = etiquetasTamanos[indiceTamano];
+        contenedor.querySelectorAll('[data-a11y-opcion]').forEach(function (boton) {
+          const clave = boton.dataset.a11yOpcion;
+          boton.setAttribute(
+            'aria-pressed',
+            String(raices.classList.contains(opciones[clave]))
+          );
+        });
+        contenedor.querySelector('[data-a11y-tamano="-1"]').disabled = indiceTamano === 0;
+        contenedor.querySelector('[data-a11y-tamano="1"]').disabled = indiceTamano === 2;
+      }
+
+      function cerrarPanel(devolverFoco) {
+        panel.hidden = true;
+        botonPanel.setAttribute('aria-expanded', 'false');
+        botonPanel.setAttribute('aria-label', 'Abrir herramientas de accesibilidad y ayuda');
+        if (devolverFoco) botonPanel.focus();
+      }
+
+      botonPanel.addEventListener('click', function () {
+        const abrir = panel.hidden;
+        panel.hidden = !abrir;
+        botonPanel.setAttribute('aria-expanded', String(abrir));
+        botonPanel.setAttribute(
+          'aria-label',
+          abrir ? 'Cerrar herramientas de accesibilidad y ayuda' : 'Abrir herramientas de accesibilidad y ayuda'
+        );
+        if (abrir) botonCerrar.focus();
+      });
+      botonCerrar.addEventListener('click', function () {
+        cerrarPanel(true);
+      });
+      contenedor.querySelectorAll('[data-a11y-tamano]').forEach(function (boton) {
+        boton.addEventListener('click', function () {
+          indiceTamano = Math.max(
+            0,
+            Math.min(2, indiceTamano + Number(boton.dataset.a11yTamano))
+          );
+          sincronizarControles();
+          guardarAjustes();
+        });
+      });
+      contenedor.querySelectorAll('[data-a11y-opcion]').forEach(function (boton) {
+        boton.addEventListener('click', function () {
+          const clase = opciones[boton.dataset.a11yOpcion];
+          raices.classList.toggle(clase);
+          sincronizarControles();
+          guardarAjustes();
+        });
+      });
+      contenedor.querySelector('.boton-restablecer-accesibilidad').addEventListener(
+        'click',
+        function () {
+          indiceTamano = 0;
+          Object.keys(opciones).forEach(function (clave) {
+            raices.classList.remove(opciones[clave]);
+          });
+          sincronizarControles();
+          guardarAjustes();
+        }
+      );
+      document.addEventListener('keydown', function (evento) {
+        if (evento.key === 'Escape' && !panel.hidden) {
+          cerrarPanel(true);
+        }
+      });
+      sincronizarControles();
+    }
+
+    iniciarAyudasAccesibilidad();
+
     // 1.1 Menú lateral colapsable ubicado entre el logo e Inicio (en index.html y páginas secundarias)
     function iniciarMenuColapsable() {
       const sidebar = document.querySelector('.barra-lateral');
@@ -186,6 +377,11 @@
     const acordeonInfo = document.getElementById('bloque-info-lateral');
     const btnAcordeonInfo = document.getElementById('btn-acordeon-info');
     if (acordeonInfo && btnAcordeonInfo) {
+      const submenuInfo = acordeonInfo.querySelector('.submenu-lateral');
+      if (submenuInfo) {
+        if (!submenuInfo.id) submenuInfo.id = 'submenu-info-lateral';
+        btnAcordeonInfo.setAttribute('aria-controls', submenuInfo.id);
+      }
       btnAcordeonInfo.addEventListener('click', function () {
         const abierto = acordeonInfo.classList.toggle('abierto');
         btnAcordeonInfo.setAttribute('aria-expanded', String(abierto));
@@ -193,16 +389,29 @@
     }
 
     // 3. Acordeón de Objetivos (Objetivos.html)
-    document.querySelectorAll('.cabecera-objetivo-btn').forEach(function (btn) {
+    document.querySelectorAll('.cabecera-objetivo-btn').forEach(function (btn, indice) {
+      const item = btn.closest('.item-objetivo-acordeon');
+      const panelObjetivo = item && item.querySelector('.cuerpo-objetivo-panel');
+      if (panelObjetivo) {
+        if (!panelObjetivo.id) panelObjetivo.id = 'panel-objetivo-' + (indice + 1);
+        btn.setAttribute('aria-controls', panelObjetivo.id);
+        btn.setAttribute('aria-expanded', String(item.classList.contains('abierto')));
+      }
+      const icono = btn.querySelector('.material-icons');
+      if (icono) icono.setAttribute('aria-hidden', 'true');
+
       btn.addEventListener('click', function () {
-        const item = btn.closest('.item-objetivo-acordeon');
-        if (!item) return;
-        const estabaAbierto = item.classList.contains('abierto');
+        const elemento = btn.closest('.item-objetivo-acordeon');
+        if (!elemento) return;
+        const estabaAbierto = elemento.classList.contains('abierto');
         document.querySelectorAll('.item-objetivo-acordeon').forEach(function (el) {
           el.classList.remove('abierto');
+          const boton = el.querySelector('.cabecera-objetivo-btn');
+          if (boton) boton.setAttribute('aria-expanded', 'false');
         });
         if (!estabaAbierto) {
-          item.classList.add('abierto');
+          elemento.classList.add('abierto');
+          btn.setAttribute('aria-expanded', 'true');
         }
       });
     });
@@ -534,8 +743,23 @@
       const rutaEl = document.getElementById('ruta-actual-topbar');
       if (rutaEl) {
         rutaEl.textContent = TITULOS_VISTAS[nombreVista] || 'Panel Principal';
+        rutaEl.setAttribute('role', 'status');
+        rutaEl.setAttribute('aria-live', 'polite');
       }
+      document.querySelectorAll('.item-nav-lateral[data-nav-vista]').forEach(function (btn) {
+        if (btn.dataset.navVista === nombreVista) {
+          btn.setAttribute('aria-current', 'page');
+        } else {
+          btn.removeAttribute('aria-current');
+        }
+      });
     }
+
+    document
+      .querySelectorAll('.item-nav-lateral.activo, .enlace-sub-lateral.activo')
+      .forEach(function (enlace) {
+        enlace.setAttribute('aria-current', 'page');
+      });
 
     document.querySelectorAll('[data-nav-vista]').forEach(function (el) {
       el.addEventListener('click', function (e) {
@@ -834,6 +1058,15 @@
         });
       }
       renderizarTicketFactura();
+      if (window.anunciarAccesibilidadPOS) {
+        window.anunciarAccesibilidadPOS(
+          'Agregado a la factura: ' +
+            prod.nombre +
+            (variante ? ', ' + obtenerEtiquetaVariante(variante, prod.tipoComponente) : '') +
+            '. Cantidad: ' +
+            (existente ? existente.cantidad : 1)
+        );
+      }
     }
 
     function renderizarTicketFactura() {
@@ -868,16 +1101,22 @@
               ' c/u</span>' +
               '</div>' +
               '<div class="controles-cant-ticket">' +
-              '<button type="button" class="btn-mini-cant" data-cant-delta="-1" data-sku="' +
+              '<button type="button" class="btn-mini-cant" aria-label="Disminuir cantidad de ' +
+              escaparHTML(item.nombre + (item.detalleVariante ? ' ' + item.detalleVariante : '')) +
+              '" data-cant-delta="-1" data-sku="' +
               item.id +
               '">-</button>' +
               '<span style="min-width:20px;text-align:center;font-weight:700;">' +
               item.cantidad +
               '</span>' +
-              '<button type="button" class="btn-mini-cant" data-cant-delta="1" data-sku="' +
+              '<button type="button" class="btn-mini-cant" aria-label="Aumentar cantidad de ' +
+              escaparHTML(item.nombre + (item.detalleVariante ? ' ' + item.detalleVariante : '')) +
+              '" data-cant-delta="1" data-sku="' +
               item.id +
               '">+</button>' +
-              '<button type="button" class="btn-mini-cant" style="color:#ef4444;" data-quitar-sku="' +
+              '<button type="button" class="btn-mini-cant" style="color:#ef4444;" aria-label="Quitar ' +
+              escaparHTML(item.nombre + (item.detalleVariante ? ' ' + item.detalleVariante : '')) +
+              ' de la factura" data-quitar-sku="' +
               item.id +
               '" title="Quitar">×</button>' +
               '</div>' +
@@ -911,7 +1150,17 @@
           }
           carritoFactura[idx].cantidad += delta;
           if (carritoFactura[idx].cantidad <= 0) {
+            if (window.anunciarAccesibilidadPOS) {
+              window.anunciarAccesibilidadPOS('Producto quitado de la factura: ' + carritoFactura[idx].nombre);
+            }
             carritoFactura.splice(idx, 1);
+          } else if (window.anunciarAccesibilidadPOS) {
+            window.anunciarAccesibilidadPOS(
+              'Cantidad de ' +
+                carritoFactura[idx].nombre +
+                ': ' +
+                carritoFactura[idx].cantidad
+            );
           }
           renderizarTicketFactura();
         });
@@ -920,9 +1169,15 @@
       listaEl.querySelectorAll('[data-quitar-sku]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           const sku = btn.dataset.quitarSku;
+          const itemQuitado = carritoFactura.find(function (item) {
+            return item.id === sku;
+          });
           carritoFactura = carritoFactura.filter(function (i) {
             return i.id !== sku;
           });
+          if (itemQuitado && window.anunciarAccesibilidadPOS) {
+            window.anunciarAccesibilidadPOS('Producto quitado de la factura: ' + itemQuitado.nombre);
+          }
           renderizarTicketFactura();
         });
       });
@@ -1626,10 +1881,14 @@
             '<div class="acciones-tabla-catalogo">' +
             '<button type="button" class="btn-pos-secundario btn-pos-sm" data-editar-prod="' +
             p.id +
-            '" title="Editar producto"><i class="material-icons" style="font-size:0.95rem;">edit</i></button>' +
+            '" title="Editar producto" aria-label="Editar ' +
+            escaparHTML(p.nombre) +
+            '"><i class="material-icons" style="font-size:0.95rem;" aria-hidden="true">edit</i></button>' +
             '<button type="button" class="btn-pos-secundario btn-pos-sm" style="color:#ef4444;" data-borrar-prod="' +
             p.id +
-            '" title="Eliminar producto"><i class="material-icons" style="font-size:0.95rem;">delete</i></button>' +
+            '" title="Eliminar producto" aria-label="Eliminar ' +
+            escaparHTML(p.nombre) +
+            '"><i class="material-icons" style="font-size:0.95rem;" aria-hidden="true">delete</i></button>' +
             '</div>' +
             '</td>' +
             '</tr>'
@@ -1954,6 +2213,7 @@
     }
 
     document.querySelectorAll('[data-filtro-dir]').forEach(function (btn) {
+      btn.setAttribute('aria-pressed', String(btn.dataset.filtroDir === filtroDirectorio));
       btn.addEventListener('click', function () {
         filtroDirectorio = btn.dataset.filtroDir;
         document.querySelectorAll('[data-filtro-dir]').forEach(function (b) {
@@ -1961,6 +2221,7 @@
             b.dataset.filtroDir === filtroDirectorio
               ? 'btn-pos-primario btn-pos-sm'
               : 'btn-pos-secundario btn-pos-sm';
+          b.setAttribute('aria-pressed', String(b.dataset.filtroDir === filtroDirectorio));
         });
         renderizarDirectorio();
       });
