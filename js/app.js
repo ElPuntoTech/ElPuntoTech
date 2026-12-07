@@ -47,6 +47,80 @@
       if (toast.parentNode) toast.remove();
     }, 3200);
   }
+  function confirmarAccionPOS(opciones) {
+    return new Promise(function (resolve) {
+      const anterior = document.getElementById('modal-confirmacion-pos');
+      if (anterior) anterior.remove();
+
+      const titulo = (opciones && opciones.titulo) || 'Confirmar eliminación';
+      const mensaje = (opciones && opciones.mensaje) || '¿Estás seguro de que deseas eliminar este registro?';
+      const detalle = (opciones && opciones.detalle) || 'Esta acción no se puede deshacer.';
+      const textoConfirmar = (opciones && opciones.textoConfirmar) || 'Sí, eliminar';
+
+      const overlay = document.createElement('div');
+      overlay.id = 'modal-confirmacion-pos';
+      overlay.className = 'overlay-modal-pos';
+      overlay.setAttribute('role', 'dialog');
+      overlay.setAttribute('aria-modal', 'true');
+      overlay.setAttribute('aria-labelledby', 'titulo-modal-confirmar');
+
+      overlay.innerHTML =
+        '<div class="tarjeta-modal-pos" style="max-width:430px;">' +
+          '<div class="cabecera-modal-pos">' +
+            '<div style="display:flex;align-items:center;gap:0.65rem;">' +
+              '<div class="icono-item-pos" style="width:36px;height:36px;color:#ef4444;">' +
+                '<i class="material-icons" aria-hidden="true">warning</i>' +
+              '</div>' +
+              '<div>' +
+                '<h3 id="titulo-modal-confirmar" style="margin:0;font-size:1.05rem;color:var(--text-primary);">' + titulo + '</h3>' +
+                '<span style="font-size:0.78rem;color:var(--text-secondary);">Confirmación requerida</span>' +
+              '</div>' +
+            '</div>' +
+            '<button type="button" class="boton-cerrar-modal" data-confirm-cancel title="Cerrar" aria-label="Cerrar">' +
+              '<i class="material-icons" style="font-size:1.15rem;" aria-hidden="true">close</i>' +
+            '</button>' +
+          '</div>' +
+          '<div class="cuerpo-modal-pos">' +
+            '<p style="margin:0;font-size:0.95rem;color:var(--text-primary);line-height:1.5;">' + mensaje + '</p>' +
+            '<p style="margin:0;font-size:0.83rem;color:var(--text-secondary);">' + detalle + '</p>' +
+            '<div class="pie-modal-pos" style="margin:0.5rem -1.4rem -1.35rem;justify-content:flex-end;gap:0.5rem;">' +
+              '<button type="button" class="btn-pos-secundario btn-pos-sm" data-confirm-cancel>Cancelar</button>' +
+              '<button type="button" class="btn-pos-primario btn-pos-sm" data-confirm-ok style="background:#ef4444;border-color:#ef4444;color:#ffffff;">' +
+                '<i class="material-icons" style="font-size:1rem;" aria-hidden="true">delete</i>' +
+                '<span>' + textoConfirmar + '</span>' +
+              '</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+
+      function cerrar(resultado) {
+        document.removeEventListener('keydown', onKeyDown);
+        if (overlay.parentNode) overlay.remove();
+        resolve(resultado);
+      }
+
+      function onKeyDown(e) {
+        if (e.key === 'Escape') cerrar(false);
+      }
+
+      overlay.addEventListener('click', function (e) {
+        if (e.target === overlay) cerrar(false);
+      });
+
+      overlay.querySelectorAll('[data-confirm-cancel]').forEach(function (btn) {
+        btn.addEventListener('click', function () { cerrar(false); });
+      });
+
+      const btnOk = overlay.querySelector('[data-confirm-ok]');
+      if (btnOk) {
+        btnOk.addEventListener('click', function () { cerrar(true); });
+      }
+
+      document.addEventListener('keydown', onKeyDown);
+      document.body.appendChild(overlay);
+      if (btnOk) btnOk.focus();
+    });
+  }
   window.mostrarNotificacionPOS = mostrarNotificacion;
 
   document.addEventListener('DOMContentLoaded', function () {
@@ -1199,13 +1273,20 @@
       });
 
       tbody.querySelectorAll('[data-borrar-prod]').forEach(function (btn) {
-        btn.addEventListener('click', function (e) {
+        btn.addEventListener('click', async function (e) {
           e.stopPropagation();
           const skuBorrar = btn.dataset.borrarProd;
           const prodBorrar = productos.find(function (item) {
             return item.id === skuBorrar;
           });
           if (!prodBorrar) return;
+
+          const confirmado = await confirmarAccionPOS({
+            titulo: 'Eliminar producto',
+            mensaje: '¿Deseas eliminar el producto <strong>"' + prodBorrar.nombre + '"</strong> (' + prodBorrar.id + ') del inventario?',
+            detalle: 'También se retirará si está agregado en la factura en curso.'
+          });
+          if (!confirmado) return;
 
           productos = productos.filter(function (item) {
             return item.id !== skuBorrar;
@@ -1399,13 +1480,31 @@
       });
 
       cont.querySelectorAll('[data-borrar-ent]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
+        btn.addEventListener('click', async function () {
           const id = Number(btn.dataset.borrarEnt);
+          const entBorrar = directorio.find(function (e) {
+            return e.id === id;
+          });
+          if (!entBorrar) return;
+
+          const rolTexto = entBorrar.tipo === 'cliente' ? 'cliente' : 'proveedor';
+          const confirmado = await confirmarAccionPOS({
+            titulo: 'Eliminar ' + rolTexto,
+            mensaje: '¿Deseas eliminar al ' + rolTexto + ' <strong>"' + entBorrar.nombre + '"</strong> del directorio?',
+            detalle: 'Documento: ' + entBorrar.documento
+          });
+          if (!confirmado) return;
+
           directorio = directorio.filter(function (e) {
             return e.id !== id;
           });
+
+          if (entidadEditandoId === id) {
+            limpiarFormDirectorio();
+          }
+
           renderizarDirectorio();
-          mostrarNotificacion('Registro eliminado del directorio', 'delete');
+          mostrarNotificacion('Registro "' + entBorrar.nombre + '" eliminado del directorio', 'delete');
         });
       });
     }
