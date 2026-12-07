@@ -15,7 +15,7 @@
 <body>
 
   <!-- PANTALLA 1: INICIO DE SESIÓN DEMO (WIREFRAME LOGIN PC + TABLA DE ACCESOS) -->
-  <section class="vista-login-pantalla" id="pantalla-login">
+  <main class="vista-login-pantalla" id="pantalla-login">
     <header class="barra-login-superior">
       <div class="marca-login-top">
         <img src="img/logo-elpuntotech.svg" alt="Isotipo ElPuntoTech">
@@ -138,7 +138,7 @@
         </table>
       </div>
     </div>
-  </section>
+  </main>
 
   <!-- PANTALLA 2: APLICACIÓN PC POST-LOGIN (SIDEBAR LATERAL + VISTAS) -->
   <div class="layout-app-pc oculto" id="app-pc">
@@ -227,7 +227,7 @@
         </div>
       </header>
 
-      <main class="contenido-workspace">
+      <main class="contenido-workspace" id="contenido-principal-app" tabindex="-1">
 
         <!-- VISTA A: BIENVENIDA POST-LOGIN -->
         <section class="vista-workspace animar-vista" data-vista="bienvenida" id="vista-bienvenida">
@@ -308,6 +308,7 @@
               </div>
 
               <div class="barra-busqueda-pos">
+                <label class="texto-solo-lector" for="buscador-productos-pos">Buscar productos por nombre, código SKU o categoría</label>
                 <input type="text" id="buscador-productos-pos" class="input-pos" placeholder="Buscar por nombre, SKU o categoría (ej. ESP32, Multímetro)...">
               </div>
 
@@ -441,6 +442,7 @@
                     <h2 style="margin:0.2rem 0 0;font-size:1.35rem;">Inventario de Productos</h2>
                   </div>
                   <div style="display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;">
+                    <label class="texto-solo-lector" for="buscador-catalogo-pc">Buscar productos de inventario por código SKU, nombre o categoría</label>
                     <input type="text" id="buscador-catalogo-pc" class="input-pos" style="width:230px;" placeholder="Buscar SKU, nombre o categoría...">
                     <button type="button" class="btn-pos-primario btn-pos-sm" id="btn-nuevo-producto">
                       <i class="material-icons" style="font-size:1rem;">add</i>
