@@ -488,8 +488,25 @@
       });
     }
 
-    function obtenerEtiquetaVariante(variante) {
-      return [variante.valor, variante.voltaje, variante.tolerancia].filter(Boolean).join(' · ');
+    function obtenerEtiquetaVariante(variante, tipoComponente) {
+      const detalles = [variante.valor];
+      if (tipoComponente === 'resistencia' && variante.tolerancia) {
+        detalles.push(variante.tolerancia);
+      }
+      if (
+        (tipoComponente === 'capacitor' || tipoComponente === 'diodo') &&
+        variante.voltaje
+      ) {
+        detalles.push(variante.voltaje);
+      }
+      return detalles.filter(Boolean).join(' · ');
+    }
+
+    function obtenerEtiquetaSelectorVariante(tipoComponente) {
+      if (tipoComponente === 'resistencia') return 'Valor / tolerancia';
+      if (tipoComponente === 'capacitor') return 'Capacitancia / voltaje';
+      if (tipoComponente === 'diodo') return 'Referencia / tensión';
+      return 'Referencia / modelo';
     }
 
     function sumarStockVariantes(variantes) {
@@ -669,7 +686,7 @@
           camposProducto.includes(q) ||
           (p.variantes || []).some(function (variante) {
             return (
-              obtenerEtiquetaVariante(variante).toLowerCase().includes(q) ||
+              obtenerEtiquetaVariante(variante, p.tipoComponente).toLowerCase().includes(q) ||
               variante.id.toLowerCase().includes(q)
             );
           })
@@ -693,7 +710,7 @@
           const variantesVisibles = variantes.filter(function (variante) {
             return (
               productoCoincide ||
-              obtenerEtiquetaVariante(variante).toLowerCase().includes(q) ||
+              obtenerEtiquetaVariante(variante, p.tipoComponente).toLowerCase().includes(q) ||
               variante.id.toLowerCase().includes(q)
             );
           });
@@ -702,7 +719,8 @@
           });
           const varianteInicial = variantesConStock[0] || variantesVisibles[0];
           const selectorVariante = variantes.length
-            ? '<label class="selector-variante-pos">Valor / tolerancia' +
+            ? '<label class="selector-variante-pos">' +
+              escaparHTML(obtenerEtiquetaSelectorVariante(p.tipoComponente)) +
               '<select data-variante-pos="' +
               escaparHTML(p.id) +
               '"' +
@@ -717,7 +735,7 @@
                     (variante.id === (varianteInicial && varianteInicial.id) ? ' selected' : '') +
                     (variante.stock <= 0 ? ' disabled' : '') +
                     '>' +
-                    escaparHTML(obtenerEtiquetaVariante(variante)) +
+                    escaparHTML(obtenerEtiquetaVariante(variante, p.tipoComponente)) +
                     ' · Stock: ' +
                     variante.stock +
                     '</option>'
@@ -808,7 +826,9 @@
           productoId: prod.id,
           varianteId: variante ? variante.id : null,
           nombre: prod.nombre,
-          detalleVariante: variante ? obtenerEtiquetaVariante(variante) : '',
+          detalleVariante: variante
+            ? obtenerEtiquetaVariante(variante, prod.tipoComponente)
+            : '',
           precio: prod.precio,
           cantidad: 1
         });
@@ -1267,7 +1287,8 @@
       if (lista) {
         lista.innerHTML = variantesFormulario
           .map(function (variante, indice) {
-            const detalle = obtenerEtiquetaVariante(variante) || 'Referencia';
+            const tipo = document.getElementById('prod-tipo-componente').value;
+            const detalle = obtenerEtiquetaVariante(variante, tipo) || 'Referencia';
             return (
               '<li class="fila-variante-inventario">' +
               '<span><strong>' +
@@ -1307,6 +1328,10 @@
       const grupoVoltaje = document.getElementById('grupo-variante-voltaje');
       const grupoTolerancia = document.getElementById('grupo-variante-tolerancia');
       const labelValor = document.getElementById('label-variante-valor');
+      const inputValor = document.getElementById('prod-variante-valor');
+      const labelVoltaje = document.getElementById('label-variante-voltaje');
+      const inputVoltaje = document.getElementById('prod-variante-voltaje');
+      const inputTolerancia = document.getElementById('prod-variante-tolerancia');
       const btnAgregar = document.getElementById('btn-agregar-variante');
       const stockInput = document.getElementById('prod-stock');
       const labelStock = document.getElementById('label-stock-producto');
@@ -1315,8 +1340,7 @@
       const esComponente = categoria.value === 'Componentes';
       const tipoComponente = tipo.value;
       const requiereVoltaje = tipoComponente === 'capacitor' || tipoComponente === 'diodo';
-      const requiereTolerancia =
-        tipoComponente === 'resistencia' || tipoComponente === 'capacitor';
+      const requiereTolerancia = tipoComponente === 'resistencia';
       config.hidden = !esComponente && variantesFormulario.length === 0;
       tipo.disabled = !esComponente;
       if (alerta) alerta.hidden = esComponente || variantesFormulario.length === 0;
@@ -1332,6 +1356,27 @@
             ? 'Referencia del diodo *'
             : 'Referencia / modelo *';
       }
+      if (inputValor) {
+        inputValor.placeholder =
+          tipoComponente === 'resistencia'
+            ? 'Ej. 10 kΩ'
+            : tipoComponente === 'capacitor'
+            ? 'Ej. 100 µF'
+            : tipoComponente === 'diodo'
+            ? 'Ej. 1N4007'
+            : tipoComponente === 'transistor'
+            ? 'Ej. BC547'
+            : 'Ej. Referencia del componente';
+      }
+      if (labelVoltaje) {
+        labelVoltaje.textContent =
+          tipoComponente === 'diodo' ? 'Tensión inversa máxima' : 'Voltaje nominal';
+      }
+      if (inputVoltaje) {
+        inputVoltaje.placeholder =
+          tipoComponente === 'diodo' ? 'Ej. 1000 V' : 'Ej. 25 V';
+      }
+      if (inputTolerancia && !requiereTolerancia) inputTolerancia.value = '';
       if (btnAgregar) btnAgregar.disabled = !esComponente;
       if (stockInput) {
         stockInput.disabled = variantesFormulario.length > 0;
@@ -1358,13 +1403,14 @@
         const voltaje = voltajeInput.value.trim();
         const tolerancia = toleranciaInput.value;
         const stock = Number(stockInput.value);
-        const requiereTolerancia = tipo === 'resistencia' || tipo === 'capacitor';
+        const requiereTolerancia = tipo === 'resistencia';
+        const toleranciaVariante = requiereTolerancia ? toleranciaInput.value : '';
 
         if (!valor || !Number.isInteger(stock) || stock < 0) {
           mostrarNotificacion('Completa el valor y un stock entero válido para la variante', 'warning');
           return;
         }
-        if (requiereTolerancia && !tolerancia) {
+        if (requiereTolerancia && !toleranciaVariante) {
           mostrarNotificacion('Selecciona la tolerancia de esta variante', 'warning');
           return;
         }
@@ -1372,7 +1418,7 @@
           return (
             variante.valor.toLowerCase() === valor.toLowerCase() &&
             (variante.voltaje || '').toLowerCase() === voltaje.toLowerCase() &&
-            (variante.tolerancia || '') === tolerancia
+            (variante.tolerancia || '') === toleranciaVariante
           );
         });
         if (duplicada) {
@@ -1395,7 +1441,7 @@
           id: idVariante,
           valor: valor,
           voltaje: voltaje,
-          tolerancia: tolerancia,
+          tolerancia: toleranciaVariante,
           stock: stock
         });
         valorInput.value = '';
@@ -1473,7 +1519,7 @@
       if (descEl) {
         const detallesVariantes = (prod.variantes || [])
           .map(function (variante) {
-            return obtenerEtiquetaVariante(variante) + ' (' + variante.stock + ')';
+            return obtenerEtiquetaVariante(variante, prod.tipoComponente) + ' (' + variante.stock + ')';
           })
           .join(' · ');
         descEl.textContent = prod.descripcion + (detallesVariantes ? ' Variantes: ' + detallesVariantes : '');
@@ -1529,7 +1575,7 @@
           p.categoria.toLowerCase().includes(q) ||
           p.id.toLowerCase().includes(q) ||
           (p.variantes || []).some(function (variante) {
-            return obtenerEtiquetaVariante(variante).toLowerCase().includes(q);
+            return obtenerEtiquetaVariante(variante, p.tipoComponente).toLowerCase().includes(q);
           })
         );
       });
@@ -1702,8 +1748,26 @@
         const descripcion = document.getElementById('prod-descripcion').value.trim();
         const tipoComponente = document.getElementById('prod-tipo-componente').value;
         const variantes = variantesFormulario.map(function (variante) {
-          return Object.assign({}, variante);
+          const copia = Object.assign({}, variante);
+          if (tipoComponente !== 'resistencia') copia.tolerancia = '';
+          if (tipoComponente !== 'capacitor' && tipoComponente !== 'diodo') {
+            copia.voltaje = '';
+          }
+          return copia;
         });
+
+        if (
+          tipoComponente === 'resistencia' &&
+          variantes.some(function (variante) {
+            return !variante.tolerancia;
+          })
+        ) {
+          mostrarNotificacion(
+            'Agrega nuevamente las variantes de resistencia para asignarles una tolerancia',
+            'warning'
+          );
+          return;
+        }
 
         if (categoria !== 'Componentes' && variantes.length) {
           mostrarNotificacion(
@@ -1764,7 +1828,10 @@
               if (!varianteActualizada || varianteActualizada.stock <= 0) return false;
               item.productoId = datosProducto.id;
               item.nombre = datosProducto.nombre;
-              item.detalleVariante = obtenerEtiquetaVariante(varianteActualizada);
+              item.detalleVariante = obtenerEtiquetaVariante(
+                varianteActualizada,
+                datosProducto.tipoComponente
+              );
               item.precio = datosProducto.precio;
               item.id = varianteActualizada.id;
               item.cantidad = Math.min(item.cantidad, varianteActualizada.stock);
