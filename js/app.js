@@ -388,6 +388,21 @@
         stock: 4,
         icono: 'show_chart',
         descripcion: 'Pantalla TFT a color, sonda 10x incluida y captura de formas de onda en tiempo real.'
+      },
+      {
+        id: 'SKU-EL-701',
+        nombre: 'Resistencia axial 1/4 W',
+        categoria: 'Componentes',
+        tipoComponente: 'resistencia',
+        precio: 200,
+        stock: 120,
+        icono: 'settings_input_component',
+        descripcion: 'Resistencias axiales con precio común y existencias controladas por valor y tolerancia.',
+        variantes: [
+          { id: 'SKU-EL-701-V1', valor: '1 kΩ', tolerancia: '±5%', stock: 50 },
+          { id: 'SKU-EL-701-V2', valor: '10 kΩ', tolerancia: '±5%', stock: 50 },
+          { id: 'SKU-EL-701-V3', valor: '10 kΩ', tolerancia: '±1%', stock: 20 }
+        ]
       }
     ];
 
@@ -461,6 +476,28 @@
       return '$ ' + Math.round(valor).toLocaleString('es-CO');
     };
 
+    function escaparHTML(valor) {
+      return String(valor).replace(/[&<>"']/g, function (caracter) {
+        return {
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          '"': '&quot;',
+          "'": '&#39;'
+        }[caracter];
+      });
+    }
+
+    function obtenerEtiquetaVariante(variante) {
+      return [variante.valor, variante.voltaje, variante.tolerancia].filter(Boolean).join(' · ');
+    }
+
+    function sumarStockVariantes(variantes) {
+      return variantes.reduce(function (total, variante) {
+        return total + variante.stock;
+      }, 0);
+    }
+
     // --- Navegación entre vistas del workspace PC ---
     const TITULOS_VISTAS = {
       bienvenida: 'Inicio / Bienvenida del Sistema',
@@ -527,6 +564,7 @@
       if (TITULOS_VISTAS[hashInicial]) {
         activarVistaWorkspace(hashInicial);
       } else {
+        window.history.replaceState(window.history.state, '', '#bienvenida');
         activarVistaWorkspace('bienvenida');
       }
 
@@ -622,38 +660,104 @@
     function renderizarProductosFacturacion(filtro) {
       const contenedor = document.getElementById('lista-productos-pos');
       if (!contenedor) return;
-      const q = (filtro || '').toLowerCase();
+      const q = (filtro || '').trim().toLowerCase();
       const filtrados = productos.filter(function (p) {
+        const camposProducto = [p.nombre, p.id, p.categoria, p.tipoComponente || '']
+          .join(' ')
+          .toLowerCase();
         return (
-          p.nombre.toLowerCase().includes(q) ||
-          p.id.toLowerCase().includes(q) ||
-          p.categoria.toLowerCase().includes(q)
+          camposProducto.includes(q) ||
+          (p.variantes || []).some(function (variante) {
+            return (
+              obtenerEtiquetaVariante(variante).toLowerCase().includes(q) ||
+              variante.id.toLowerCase().includes(q)
+            );
+          })
         );
       });
 
+      if (filtrados.length === 0) {
+        contenedor.innerHTML =
+          '<p class="estado-vacio-productos" role="status">No se encontraron productos que coincidan con la búsqueda.</p>';
+        return;
+      }
+
       contenedor.innerHTML = filtrados
         .map(function (p) {
+          const variantes = p.variantes || [];
+          const productoCoincide =
+            [p.nombre, p.id, p.categoria, p.tipoComponente || '']
+              .join(' ')
+              .toLowerCase()
+              .includes(q);
+          const variantesVisibles = variantes.filter(function (variante) {
+            return (
+              productoCoincide ||
+              obtenerEtiquetaVariante(variante).toLowerCase().includes(q) ||
+              variante.id.toLowerCase().includes(q)
+            );
+          });
+          const variantesConStock = variantesVisibles.filter(function (variante) {
+            return variante.stock > 0;
+          });
+          const varianteInicial = variantesConStock[0] || variantesVisibles[0];
+          const selectorVariante = variantes.length
+            ? '<label class="selector-variante-pos">Valor / tolerancia' +
+              '<select data-variante-pos="' +
+              escaparHTML(p.id) +
+              '"' +
+              (variantesConStock.length === 0 ? ' disabled' : '') +
+              '>' +
+              variantesVisibles
+                .map(function (variante) {
+                  return (
+                    '<option value="' +
+                    escaparHTML(variante.id) +
+                    '"' +
+                    (variante.id === (varianteInicial && varianteInicial.id) ? ' selected' : '') +
+                    (variante.stock <= 0 ? ' disabled' : '') +
+                    '>' +
+                    escaparHTML(obtenerEtiquetaVariante(variante)) +
+                    ' · Stock: ' +
+                    variante.stock +
+                    '</option>'
+                  );
+                })
+                .join('') +
+              '</select></label>'
+            : '';
+          const stockMostrado = variantes.length
+            ? sumarStockVariantes(variantes)
+            : p.stock;
+          const sinStock = variantes.length
+            ? variantesConStock.length === 0
+            : p.stock <= 0;
           return (
-            '<div class="fila-producto-pos">' +
+            '<div class="fila-producto-pos' +
+            (variantes.length ? ' fila-producto-con-variantes' : '') +
+            '">' +
             '<div class="icono-item-pos"><i class="material-icons">' +
-            p.icono +
+            escaparHTML(p.icono) +
             '</i></div>' +
-            '<div>' +
+            '<div class="datos-producto-pos">' +
             '<strong style="display:block;font-size:0.93rem;">' +
-            p.nombre +
+            escaparHTML(p.nombre) +
             '</strong>' +
             '<span style="font-size:0.78rem;color:var(--text-secondary);">' +
-            p.id +
+            escaparHTML(p.id) +
             ' · Stock: ' +
-            p.stock +
+            stockMostrado +
             ' und.</span>' +
+            selectorVariante +
             '</div>' +
             '<span class="precio-pill-pos">' +
             formatoCOP(p.precio) +
             '</span>' +
             '<button type="button" class="btn-pos-primario btn-pos-sm" data-add-factura="' +
-            p.id +
-            '">' +
+            escaparHTML(p.id) +
+            '"' +
+            (sinStock ? ' disabled' : '') +
+            '>' +
             '<i class="material-icons" style="font-size:1rem;">add</i>Agregar' +
             '</button>' +
             '</div>'
@@ -663,34 +767,48 @@
 
       contenedor.querySelectorAll('[data-add-factura]').forEach(function (btn) {
         btn.addEventListener('click', function () {
-          agregarAFactura(btn.dataset.addFactura);
+          const fila = btn.closest('.fila-producto-pos');
+          const selector = fila && fila.querySelector('[data-variante-pos]');
+          agregarAFactura(btn.dataset.addFactura, selector ? selector.value : null);
         });
       });
     }
 
-    function agregarAFactura(sku) {
+    function agregarAFactura(sku, varianteId) {
       const prod = productos.find(function (p) {
         return p.id === sku;
       });
       if (!prod) return;
+      const variante = (prod.variantes || []).find(function (item) {
+        return item.id === varianteId;
+      });
+      if (prod.variantes && prod.variantes.length && !variante) {
+        mostrarNotificacion('Selecciona una variante disponible', 'warning');
+        return;
+      }
+      const idLinea = variante ? variante.id : prod.id;
+      const stockDisponible = variante ? variante.stock : prod.stock;
       const existente = carritoFactura.find(function (item) {
-        return item.id === sku;
+        return item.id === idLinea;
       });
       if (existente) {
-        if (existente.cantidad < prod.stock) {
+        if (existente.cantidad < stockDisponible) {
           existente.cantidad += 1;
         } else {
           mostrarNotificacion('Stock máximo alcanzado para ' + prod.nombre, 'warning');
           return;
         }
       } else {
-        if (prod.stock <= 0) {
+        if (stockDisponible <= 0) {
           mostrarNotificacion('Producto sin existencias en inventario', 'warning');
           return;
         }
         carritoFactura.push({
-          id: prod.id,
+          id: idLinea,
+          productoId: prod.id,
+          varianteId: variante ? variante.id : null,
           nombre: prod.nombre,
+          detalleVariante: variante ? obtenerEtiquetaVariante(variante) : '',
           precio: prod.precio,
           cantidad: 1
         });
@@ -718,8 +836,13 @@
               '<div class="item-ticket-linea">' +
               '<div style="flex:1;min-width:0;">' +
               '<strong style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' +
-              item.nombre +
+              escaparHTML(item.nombre) +
               '</strong>' +
+              (item.detalleVariante
+                ? '<span class="detalle-variante-ticket">' +
+                  escaparHTML(item.detalleVariante) +
+                  '</span>'
+                : '') +
               '<span style="font-size:0.76rem;color:var(--text-secondary);">' +
               formatoCOP(item.precio) +
               ' c/u</span>' +
@@ -752,6 +875,20 @@
             return i.id === sku;
           });
           if (idx === -1) return;
+          if (delta > 0) {
+            const linea = carritoFactura[idx];
+            const productoLinea = productos.find(function (p) {
+              return p.id === (linea.productoId || linea.id);
+            });
+            const varianteLinea = productoLinea && (productoLinea.variantes || []).find(function (v) {
+              return v.id === linea.varianteId;
+            });
+            const stockLinea = varianteLinea ? varianteLinea.stock : productoLinea && productoLinea.stock;
+            if (!productoLinea || carritoFactura[idx].cantidad >= stockLinea) {
+              mostrarNotificacion('Stock máximo alcanzado para ' + linea.nombre, 'warning');
+              return;
+            }
+          }
           carritoFactura[idx].cantidad += delta;
           if (carritoFactura[idx].cantidad <= 0) {
             carritoFactura.splice(idx, 1);
@@ -1067,9 +1204,18 @@
 
         carritoFactura.forEach(function (item) {
           const p = productos.find(function (prod) {
-            return prod.id === item.id;
+            return prod.id === (item.productoId || item.id);
           });
-          if (p) p.stock = Math.max(0, p.stock - item.cantidad);
+          if (!p) return;
+          const variante = (p.variantes || []).find(function (v) {
+            return v.id === item.varianteId;
+          });
+          if (variante) {
+            variante.stock = Math.max(0, variante.stock - item.cantidad);
+            p.stock = sumarStockVariantes(p.variantes);
+          } else {
+            p.stock = Math.max(0, p.stock - item.cantidad);
+          }
         });
 
         ventasHoyTotal += total;
@@ -1095,6 +1241,7 @@
     // --- MÓDULO CATÁLOGO E INVENTARIO (CRUD COMPLETO) ---
     let productoSeleccionadoSku = productos.length > 0 ? productos[0].id : null;
     let productoEditandoSku = null;
+    let variantesFormulario = [];
 
     function actualizarMetricasCatalogo() {
       const metricaSku = document.getElementById('metrica-referencias-catalogo');
@@ -1113,6 +1260,187 @@
         }
       });
       return 'SKU-EL-' + (maxNum + 1);
+    }
+
+    function renderizarVariantesFormulario() {
+      const lista = document.getElementById('lista-variantes-inventario');
+      if (lista) {
+        lista.innerHTML = variantesFormulario
+          .map(function (variante, indice) {
+            const detalle = obtenerEtiquetaVariante(variante) || 'Referencia';
+            return (
+              '<li class="fila-variante-inventario">' +
+              '<span><strong>' +
+              escaparHTML(detalle) +
+              '</strong><small>Stock: ' +
+              variante.stock +
+              '</small></span>' +
+              '<button type="button" class="btn-pos-secundario btn-pos-sm" data-quitar-variante="' +
+              indice +
+              '" aria-label="Quitar variante ' +
+              escaparHTML(detalle) +
+              '"><i class="material-icons" aria-hidden="true">close</i></button>' +
+              '</li>'
+            );
+          })
+          .join('');
+        lista.querySelectorAll('[data-quitar-variante]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            variantesFormulario.splice(Number(btn.dataset.quitarVariante), 1);
+            renderizarVariantesFormulario();
+            actualizarFormularioComponentes();
+          });
+        });
+      }
+
+      const stockInput = document.getElementById('prod-stock');
+      if (stockInput && variantesFormulario.length) {
+        stockInput.value = String(sumarStockVariantes(variantesFormulario));
+      }
+    }
+
+    function actualizarFormularioComponentes() {
+      const categoria = document.getElementById('prod-categoria');
+      const tipo = document.getElementById('prod-tipo-componente');
+      const config = document.getElementById('config-componentes');
+      const alerta = document.getElementById('alerta-variantes-categoria');
+      const grupoVoltaje = document.getElementById('grupo-variante-voltaje');
+      const grupoTolerancia = document.getElementById('grupo-variante-tolerancia');
+      const labelValor = document.getElementById('label-variante-valor');
+      const btnAgregar = document.getElementById('btn-agregar-variante');
+      const stockInput = document.getElementById('prod-stock');
+      const labelStock = document.getElementById('label-stock-producto');
+      if (!categoria || !tipo || !config) return;
+
+      const esComponente = categoria.value === 'Componentes';
+      const tipoComponente = tipo.value;
+      const requiereVoltaje = tipoComponente === 'capacitor' || tipoComponente === 'diodo';
+      const requiereTolerancia =
+        tipoComponente === 'resistencia' || tipoComponente === 'capacitor';
+      config.hidden = !esComponente && variantesFormulario.length === 0;
+      tipo.disabled = !esComponente;
+      if (alerta) alerta.hidden = esComponente || variantesFormulario.length === 0;
+      if (grupoVoltaje) grupoVoltaje.hidden = !requiereVoltaje;
+      if (grupoTolerancia) grupoTolerancia.hidden = !requiereTolerancia;
+      if (labelValor) {
+        labelValor.textContent =
+          tipoComponente === 'resistencia'
+            ? 'Valor de resistencia *'
+            : tipoComponente === 'capacitor'
+            ? 'Capacitancia *'
+            : tipoComponente === 'diodo'
+            ? 'Referencia del diodo *'
+            : 'Referencia / modelo *';
+      }
+      if (btnAgregar) btnAgregar.disabled = !esComponente;
+      if (stockInput) {
+        stockInput.disabled = variantesFormulario.length > 0;
+        if (variantesFormulario.length) {
+          stockInput.value = String(sumarStockVariantes(variantesFormulario));
+        }
+      }
+      if (labelStock) {
+        labelStock.textContent = variantesFormulario.length
+          ? 'Stock total de variantes'
+          : 'Stock disponible *';
+      }
+    }
+
+    const btnAgregarVariante = document.getElementById('btn-agregar-variante');
+    if (btnAgregarVariante) {
+      btnAgregarVariante.addEventListener('click', function () {
+        const tipo = document.getElementById('prod-tipo-componente').value;
+        const valorInput = document.getElementById('prod-variante-valor');
+        const voltajeInput = document.getElementById('prod-variante-voltaje');
+        const toleranciaInput = document.getElementById('prod-variante-tolerancia');
+        const stockInput = document.getElementById('prod-variante-stock');
+        const valor = valorInput.value.trim();
+        const voltaje = voltajeInput.value.trim();
+        const tolerancia = toleranciaInput.value;
+        const stock = Number(stockInput.value);
+        const requiereTolerancia = tipo === 'resistencia' || tipo === 'capacitor';
+
+        if (!valor || !Number.isInteger(stock) || stock < 0) {
+          mostrarNotificacion('Completa el valor y un stock entero válido para la variante', 'warning');
+          return;
+        }
+        if (requiereTolerancia && !tolerancia) {
+          mostrarNotificacion('Selecciona la tolerancia de esta variante', 'warning');
+          return;
+        }
+        const duplicada = variantesFormulario.some(function (variante) {
+          return (
+            variante.valor.toLowerCase() === valor.toLowerCase() &&
+            (variante.voltaje || '').toLowerCase() === voltaje.toLowerCase() &&
+            (variante.tolerancia || '') === tolerancia
+          );
+        });
+        if (duplicada) {
+          mostrarNotificacion('Esa variante ya está registrada', 'warning');
+          return;
+        }
+
+        const skuBase = document.getElementById('prod-sku').value.trim().toUpperCase() || 'VAR';
+        let numeroVariante = variantesFormulario.length + 1;
+        let idVariante = skuBase + '-V' + numeroVariante;
+        while (
+          variantesFormulario.some(function (variante) {
+            return variante.id === idVariante;
+          })
+        ) {
+          numeroVariante += 1;
+          idVariante = skuBase + '-V' + numeroVariante;
+        }
+        variantesFormulario.push({
+          id: idVariante,
+          valor: valor,
+          voltaje: voltaje,
+          tolerancia: tolerancia,
+          stock: stock
+        });
+        valorInput.value = '';
+        voltajeInput.value = '';
+        toleranciaInput.value = '';
+        stockInput.value = '';
+        renderizarVariantesFormulario();
+        actualizarFormularioComponentes();
+      });
+    }
+
+    const categoriaProductoInput = document.getElementById('prod-categoria');
+    const tipoComponenteInput = document.getElementById('prod-tipo-componente');
+    if (categoriaProductoInput) {
+      categoriaProductoInput.addEventListener('change', actualizarFormularioComponentes);
+      categoriaProductoInput.addEventListener('change', function () {
+        if (categoriaProductoInput.value !== 'Componentes') return;
+        const iconos = {
+          resistencia: 'settings_input_component',
+          capacitor: 'battery_charging_full',
+          diodo: 'flash_on',
+          transistor: 'memory',
+          otro: 'settings_input_component'
+        };
+        const icono = document.getElementById('prod-icono');
+        if (icono) icono.value = iconos[tipoComponenteInput.value] || 'settings_input_component';
+      });
+    }
+    if (tipoComponenteInput) {
+      tipoComponenteInput.addEventListener('change', actualizarFormularioComponentes);
+    }
+    if (tipoComponenteInput) {
+      tipoComponenteInput.addEventListener('change', function () {
+        const iconos = {
+          resistencia: 'settings_input_component',
+          capacitor: 'battery_charging_full',
+          diodo: 'flash_on',
+          transistor: 'memory',
+          otro: 'settings_input_component'
+        };
+        const icono = document.getElementById('prod-icono');
+        if (icono && categoriaProductoInput && categoriaProductoInput.value === 'Componentes') {
+          icono.value = iconos[tipoComponenteInput.value] || 'settings_input_component';
+        }
+      });
     }
 
     function seleccionarDetalleCatalogo(prod) {
@@ -1142,7 +1470,14 @@
       if (catEl) catEl.textContent = prod.categoria;
       if (skuEl) skuEl.textContent = prod.id;
       if (precioEl) precioEl.textContent = formatoCOP(prod.precio);
-      if (descEl) descEl.textContent = prod.descripcion;
+      if (descEl) {
+        const detallesVariantes = (prod.variantes || [])
+          .map(function (variante) {
+            return obtenerEtiquetaVariante(variante) + ' (' + variante.stock + ')';
+          })
+          .join(' · ');
+        descEl.textContent = prod.descripcion + (detallesVariantes ? ' Variantes: ' + detallesVariantes : '');
+      }
       if (stockEl) {
         stockEl.textContent =
           prod.stock + (prod.stock === 1 ? ' und. disponible' : ' und. disponibles');
@@ -1162,6 +1497,13 @@
       document.getElementById('prod-precio').value = prod.precio;
       document.getElementById('prod-stock').value = prod.stock;
       document.getElementById('prod-descripcion').value = prod.descripcion;
+      const tipoComponente = document.getElementById('prod-tipo-componente');
+      if (tipoComponente) tipoComponente.value = prod.tipoComponente || 'resistencia';
+      variantesFormulario = (prod.variantes || []).map(function (variante) {
+        return Object.assign({}, variante);
+      });
+      renderizarVariantesFormulario();
+      actualizarFormularioComponentes();
     }
 
     function limpiarFormProducto() {
@@ -1172,6 +1514,9 @@
       if (tituloForm) tituloForm.textContent = 'Crear Nuevo Producto';
       const inputSku = document.getElementById('prod-sku');
       if (inputSku) inputSku.value = generarSiguienteSku();
+      variantesFormulario = [];
+      renderizarVariantesFormulario();
+      actualizarFormularioComponentes();
     }
 
     function renderizarCatalogo(filtro) {
@@ -1182,7 +1527,10 @@
         return (
           p.nombre.toLowerCase().includes(q) ||
           p.categoria.toLowerCase().includes(q) ||
-          p.id.toLowerCase().includes(q)
+          p.id.toLowerCase().includes(q) ||
+          (p.variantes || []).some(function (variante) {
+            return obtenerEtiquetaVariante(variante).toLowerCase().includes(q);
+          })
         );
       });
 
@@ -1292,7 +1640,7 @@
             return item.id !== skuBorrar;
           });
           carritoFactura = carritoFactura.filter(function (item) {
-            return item.id !== skuBorrar;
+            return (item.productoId || item.id) !== skuBorrar;
           });
 
           if (productoEditandoSku === skuBorrar) {
@@ -1349,8 +1697,21 @@
         const categoria = document.getElementById('prod-categoria').value;
         const icono = document.getElementById('prod-icono').value;
         const precio = Number(document.getElementById('prod-precio').value);
-        const stock = parseInt(document.getElementById('prod-stock').value, 10);
+        const stockInput = document.getElementById('prod-stock');
+        const stockBase = parseInt(stockInput.value, 10);
         const descripcion = document.getElementById('prod-descripcion').value.trim();
+        const tipoComponente = document.getElementById('prod-tipo-componente').value;
+        const variantes = variantesFormulario.map(function (variante) {
+          return Object.assign({}, variante);
+        });
+
+        if (categoria !== 'Componentes' && variantes.length) {
+          mostrarNotificacion(
+            'Conserva la categoría Componentes o elimina las variantes antes de guardar',
+            'warning'
+          );
+          return;
+        }
 
         if (!sku || !nombre) {
           mostrarNotificacion('Completa el código SKU y el nombre del producto', 'warning');
@@ -1360,6 +1721,7 @@
           mostrarNotificacion('Ingresa un precio unitario válido mayor a $ 0', 'warning');
           return;
         }
+        const stock = variantes.length ? sumarStockVariantes(variantes) : stockBase;
         if (isNaN(stock) || stock < 0) {
           mostrarNotificacion('El stock disponible debe ser 0 o mayor', 'warning');
           return;
@@ -1380,27 +1742,42 @@
           icono: icono,
           precio: precio,
           stock: stock,
-          descripcion: descripcion || 'Componente electrónico disponible en inventario.'
+          descripcion: descripcion || 'Componente electrónico disponible en inventario.',
+          tipoComponente: categoria === 'Componentes' ? tipoComponente : '',
+          variantes: variantes
         };
 
         if (productoEditandoSku !== null) {
+          const skuAnterior = productoEditandoSku;
           const idx = productos.findIndex(function (p) {
-            return p.id === productoEditandoSku;
+            return p.id === skuAnterior;
           });
           if (idx !== -1) {
             productos[idx] = datosProducto;
           }
-          const itemCarrito = carritoFactura.find(function (c) {
-            return c.id === productoEditandoSku;
-          });
-          if (itemCarrito) {
-            itemCarrito.id = datosProducto.id;
-            itemCarrito.nombre = datosProducto.nombre;
-            itemCarrito.precio = datosProducto.precio;
-            if (itemCarrito.cantidad > datosProducto.stock) {
-              itemCarrito.cantidad = Math.max(1, datosProducto.stock);
+          carritoFactura = carritoFactura.filter(function (item) {
+            if ((item.productoId || item.id) !== skuAnterior) return true;
+            if (item.varianteId) {
+              const varianteActualizada = variantes.find(function (variante) {
+                return variante.id === item.varianteId;
+              });
+              if (!varianteActualizada || varianteActualizada.stock <= 0) return false;
+              item.productoId = datosProducto.id;
+              item.nombre = datosProducto.nombre;
+              item.detalleVariante = obtenerEtiquetaVariante(varianteActualizada);
+              item.precio = datosProducto.precio;
+              item.id = varianteActualizada.id;
+              item.cantidad = Math.min(item.cantidad, varianteActualizada.stock);
+              return true;
             }
-          }
+            if (variantes.length) return false;
+            item.id = datosProducto.id;
+            item.productoId = datosProducto.id;
+            item.nombre = datosProducto.nombre;
+            item.precio = datosProducto.precio;
+            item.cantidad = Math.min(item.cantidad, datosProducto.stock);
+            return item.cantidad > 0;
+          });
           productoSeleccionadoSku = datosProducto.id;
           mostrarNotificacion('Producto ' + datosProducto.id + ' actualizado', 'save');
         } else {
