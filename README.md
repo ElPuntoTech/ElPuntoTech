@@ -1,90 +1,150 @@
-# ElPuntoTech - NOSOTROS
+# ElPuntoTech
 
-## Guía para el equipo
+**Sistema POS y de gestión comercial para negocios de productos electrónicos.**
 
-Este documento sirve como guía de trabajo para los compañeros que continúen el proyecto. Antes de crear o modificar una página, revisen `DESIGN.md`: allí están definidos los colores, la tipografía, los bordes, el espaciado y las reglas visuales que debe seguir todo el proyecto.
+ElPuntoTech es un prototipo académico de escritorio creado para el curso Proyecto Integrador de la Universidad del Valle, sede Tuluá. Su propósito es mostrar cómo una aplicación puede reunir en un mismo flujo el catálogo de productos, el inventario, las ventas y la gestión de clientes y proveedores.
 
-## Organización de archivos
+> **Estado del proyecto:** MVP demostrativo de interfaz. No es un sistema conectado a una base de datos ni está listo para procesar ventas reales.
 
-- `Index.html`: página de inicio.
-- `Nosotros.html`: página destinada a la información del equipo o del proyecto.
-- `Objetivos.html`: página destinada a los objetivos.
-- `Avances.html`: página destinada al seguimiento del desarrollo.
-- `Contacto.html`: página destinada a la información de contacto.
-- `css/styles.css`: estilos propios compartidos por las páginas.
-- `js/theme.js`: aplica el tema guardado antes de mostrar la página.
-- `js/app.js`: controla el botón de tema.
-- `img/logo-elpuntotech.svg`: isotipo del proyecto.
-- `DESIGN.md`: sistema visual que debe respetarse.
-- `COLORES.md`: referencia rápida de los colores y sus usos.
+## Contexto del proyecto
 
-## Cómo usar Materialize
+Los comercios de electrónica manejan productos con referencias, categorías, precios y existencias distintas. Además, algunos componentes —como las resistencias— necesitan especificar características o variantes al venderse. ElPuntoTech explora una interfaz para organizar esas operaciones y hacer más claro el trabajo de caja, administración y gerencia.
 
-Las páginas nuevas deben conservar la estructura base de Materialize dentro del `<head>`:
+### Propósito
 
-```html
-<link rel="stylesheet"
-	href="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/css/materialize.min.css">
+Desarrollar una plataforma POS clara y accesible que facilite la gestión de inventario, ventas y registros comerciales de empresas de productos electrónicos, y que permita consultar la información relevante para su operación.
+
+### Alcance de esta versión
+
+La aplicación permite recorrer los principales flujos de un POS mediante datos de ejemplo. Los cambios hechos en productos, contactos y facturas son temporales y no se envían a un servidor. Las opciones de roles, configuración, impresión y facturación son demostraciones de interfaz, no integraciones productivas.
+
+## Funcionalidades
+
+- **Acceso de demostración:** ingreso rápido con perfiles de empleado de caja, administrador y gerente.
+- **Facturación de mostrador:** búsqueda de productos por nombre, SKU o categoría; selección de variantes cuando están disponibles; carrito, cantidades, descuentos porcentuales o fijos, motivo del descuento y resumen de totales.
+- **Inventario y catálogo:** consulta, búsqueda, creación, edición y eliminación de productos, con SKU, categoría, precio, existencias, icono y descripción.
+- **Componentes electrónicos:** el catálogo contempla productos con variantes. Por ejemplo, las resistencias pueden distinguirse por valor y tolerancia; el precio y el stock se gestionan según los datos de demostración.
+- **Clientes y proveedores:** consulta, filtrado, creación, edición y eliminación de registros.
+- **Panel y opciones:** navegación por las vistas del POS, indicadores de demostración y paneles de configuración visuales.
+- **Páginas informativas:** contexto del proyecto, misión y visión, objetivos, identidad de marca, avances y documentación, accesibilidad y contacto.
+- **Tema y accesibilidad:** modos claro/oscuro y un botón flotante de accesibilidad y ayuda con opciones de presentación y orientación para el teclado.
+
+## Probar la aplicación
+
+### Requisitos
+
+- Un navegador de escritorio actualizado.
+- Conexión a Internet para cargar las fuentes Inter/JetBrains Mono y los iconos Material Icons. Sin conexión, algunos recursos visuales externos pueden no mostrarse.
+- No se necesita instalar paquetes ni compilar el proyecto.
+
+### Abrir
+
+Clona el repositorio:
+
+```bash
+git clone https://github.com/BrayanUrquijo/Taller-Proyecto-Integrador.git
+cd Taller-Proyecto-Integrador
 ```
 
-Y antes de cerrar el `<body>`:
+Abre `index.html` en un navegador de escritorio. También puedes abrir la carpeta en VS Code y usar una extensión de servidor local. En la pantalla inicial, elige un perfil de demostración o ingresa con una de estas cuentas:
 
-```html
-<script
-	src="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/js/materialize.min.js">
-</script>
+| Perfil | Usuario | Clave |
+|---|---|---|
+| Empleado de Caja | `caja.mostrador01` | `1234` |
+| Administrador | `admin.elpuntotech` | `1234` |
+| Gerente General | `gerencia.general` | `1234` |
+
+Las credenciales están visibles en la propia aplicación y **no deben utilizarse como autenticación real**.
+
+### Recorrido sugerido
+
+1. Entra con **Empleado de Caja** y abre **Facturación**.
+2. Busca un producto, agrégalo al comprobante y prueba la cantidad y los descuentos.
+3. Abre **Inventario y Catálogo** para revisar o modificar un producto de ejemplo.
+4. Explora **Clientes y Proveedores** para gestionar registros del directorio.
+5. Usa **Información** en el menú lateral para visitar las páginas del proyecto y consultar los PDF de avances.
+
+## Páginas del proyecto
+
+| Página | Contenido |
+|---|---|
+| `index.html` | Inicio, acceso demo y vistas del POS. |
+| `Nosotros.html` | Contexto, misión, visión y pilares del proyecto. |
+| `Objetivos.html` | Objetivo general y objetivos específicos. |
+| `Avances.html` | Visores y enlaces a los documentos de diseño y arquitectura. |
+| `Identidad-de-Marca.html` | Identidad visual, tipografía y paleta de marca. |
+| `Accesibilidad.html` | Descripción de las opciones y el alcance de accesibilidad de esta versión. |
+| `Contacto.html` | Formulario demostrativo e información del equipo. |
+
+Los documentos de referencia se encuentran en `docs/`: `Wireframe.pdf` y `Arquitectura-de-la-informacion.pdf`.
+
+## Estructura del repositorio
+
+```text
+.
+├── index.html                 # Aplicación POS y acceso demo
+├── Nosotros.html              # Misión, visión y contexto
+├── Objetivos.html             # Objetivos del proyecto
+├── Avances.html               # Documentos PDF del proyecto
+├── Identidad-de-Marca.html    # Identidad visual
+├── Accesibilidad.html         # Información de accesibilidad
+├── Contacto.html              # Formulario de contacto demo
+├── css/
+│   └── styles.css             # Estilos compartidos
+├── js/
+│   ├── app.js                 # Lógica cargada por las páginas HTML
+│   ├── theme.js               # Aplica tema y estado del menú al iniciar
+│   ├── state.js               # Estado y datos iniciales de la versión modular
+│   ├── ui.js                  # Interfaz y páginas informativas modulares
+│   ├── facturacion.js         # Módulo de facturación modular
+│   ├── inventario.js          # Módulo de inventario modular
+│   └── directorio.js          # Módulo de directorio y opciones modular
+├── img/
+│   └── logo-elpuntotech.svg   # Isotipo de la marca
+├── docs/                      # Wireframe y arquitectura de información
+├── DESIGN.md                 # Referencia de diseño
+└── COLORES.md                # Referencia de colores
 ```
 
-Materialize se utiliza como apoyo para componentes y utilidades. Antes de crear estilos nuevos, revisen si Materialize ya ofrece el componente necesario. Los estilos específicos de ElPuntoTech deben escribirse en `css/styles.css`.
+### Nota sobre los archivos JavaScript
 
-## Reglas para crear páginas
+Las páginas HTML cargan `js/theme.js` y `js/app.js`. `app.js` contiene actualmente la lógica activa de la aplicación. Los archivos `state.js`, `ui.js`, `facturacion.js`, `inventario.js` y `directorio.js` también están en el repositorio como módulos separados, pero no se incluyen en las páginas actuales. Antes de cambiar la organización del JavaScript, verifica los `<script>` de cada HTML y evita cargar al mismo tiempo lógica duplicada.
 
-1. Usen HTML semántico: `header`, `nav`, `main`, `section`, `article` y `footer` cuando correspondan.
-2. Mantengan el idioma del documento como `lang="es"`.
-3. Incluyan `charset`, `viewport`, título y favicon.
-4. Reutilicen `css/styles.css` y `img/logo-elpuntotech.svg`.
-5. Usen nombres de clases propios en español y relacionados con la función del elemento.
-6. No usen nombres genéricos o heredados para los componentes propios del proyecto.
-7. No agreguen estilos directamente en el HTML.
-8. No dupliquen reglas de tema, navegación, botones o tipografía.
-9. Mantengan el modo oscuro como tema predeterminado.
-10. Verifiquen que los enlaces apunten al nombre real de cada archivo HTML.
+## Tecnología y datos
 
-## Clases y estilos
+- HTML semántico, CSS y JavaScript nativo.
+- No hay `package.json`, proceso de build ni framework de frontend configurado.
+- Google Fonts y Material Icons se cargan desde servicios externos.
+- El estado de productos, contactos, carrito y ventas se mantiene en memoria durante la sesión de la página; al recargar, vuelve a los datos iniciales.
+- El tema, el estado del menú lateral y las preferencias de accesibilidad se guardan en `localStorage`. La sesión demo se mantiene en `sessionStorage`.
+- No hay backend, API, base de datos, autenticación/autorización real, integración con pasarela de pago, envío a la DIAN ni impresión física.
+- Los perfiles y permisos que muestra la pantalla de acceso son ilustrativos; no protegen los módulos con controles de seguridad.
+- La interfaz está planteada para escritorio; no se ofrece una experiencia móvil específica.
 
-Las clases propias deben describir su propósito. Por ejemplo:
+## Accesibilidad
 
-```html
-<section class="seccion-inicio">
-	<div class="contenedor-pagina">
-		<div class="tarjeta-inicio">
-			<h1 class="titulo-inicio">Título</h1>
-		</div>
-	</div>
-</section>
+El widget flotante **Accesibilidad y ayuda** permite ajustar el tamaño del texto, activar alto contraste, subrayar enlaces y reducir movimiento. También incluye ayuda básica de teclado. La interfaz incorpora etiquetas accesibles, foco visible, enlace para saltar al contenido y anuncios de algunos cambios dinámicos.
+
+Estas mejoras no equivalen a una certificación de conformidad WCAG. La versión actual no incluye funciones de audio específicas y todavía requiere validación completa con tecnologías de asistencia y pruebas de contraste.
+
+## Guía para contribuir
+
+1. Revisa `DESIGN.md` y `COLORES.md` antes de modificar la presentación.
+2. Conserva el español, los nombres de archivos existentes y las rutas relativas.
+3. Reutiliza `css/styles.css` para estilos compartidos y mantén el tema claro/oscuro.
+4. Usa HTML semántico, etiquetas asociadas a los campos, nombres accesibles para controles y estados de foco visibles.
+5. Evita presentar como funcional una integración que solo muestra una confirmación visual.
+6. Prueba los cambios en el navegador, en los temas claro y oscuro, y revisa que los enlaces y recursos locales funcionen.
+
+### Verificaciones disponibles
+
+No hay una suite automatizada de pruebas configurada. Para cambios de JavaScript, puedes ejecutar:
+
+```powershell
+node --check js\app.js
+git diff --check
 ```
 
-No creen nombres sin relación con el contenido ni mezclen varias formas de nombrar el mismo componente. Para colores, tamaños, tipografía y responsive, sigan `DESIGN.md`  (Este es el de google) y consulten `COLORES.md` (mio).
+## Equipo
 
-## Temas
-
-El tema oscuro se aplica por defecto desde `js/theme.js`. El botón de tema se controla desde `js/app.js` y la preferencia se guarda en `localStorage`.
-
-Cuando agreguen un componente nuevo:
-
-- Definan primero su apariencia clara.
-- Agreguen su equivalente dentro de `html.dark`.
-- Mantengan contraste suficiente entre fondo, texto y bordes.
-- No cambien los colores globales sin actualizar `COLORES.md`.
-
-## Flujo de trabajo
-
-1. Revisar `COLORES.md` antes de diseñar.
-2. Crear la estructura HTML.
-3. Reutilizar Materialize cuando sea apropiado.
-4. Agregar únicamente los estilos propios necesarios.
-5. Probar el modo claro y oscuro.
-6. Verificar los enlaces entre páginas.
-7. Revisar el formato y eliminar código que no se use.
-
-
+Proyecto Integrador — Universidad del Valle, sede Tuluá.
