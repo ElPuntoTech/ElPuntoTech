@@ -976,6 +976,56 @@ html.dark .tarjeta-bienvenida-hero {
   overflow-y: auto;
 }
 
+.estado-vacio-productos {
+  margin: 0;
+  padding: 1.5rem 1rem;
+  color: var(--text-secondary);
+  background: var(--bg-input);
+  border: 1px dashed var(--border-subtle);
+  border-radius: 8px;
+  text-align: center;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.fila-producto-con-variantes {
+  align-items: start;
+}
+
+.datos-producto-pos {
+  min-width: 0;
+}
+
+.selector-variante-pos {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin-top: 0.55rem;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.selector-variante-pos select {
+  width: 100%;
+  min-width: 190px;
+  padding: 0.45rem 0.55rem;
+  color: var(--text-primary);
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  font: inherit;
+}
+
+.detalle-variante-ticket {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--accent);
+  font-size: 0.76rem;
+}
+
 .fila-producto-pos {
   display: grid;
   grid-template-columns: 44px 1fr auto auto;
@@ -990,6 +1040,68 @@ html.dark .tarjeta-bienvenida-hero {
 
 .fila-producto-pos:hover {
   border-color: var(--accent);
+}
+
+.config-componentes {
+  margin: 0.25rem 0 1rem;
+  padding: 1rem;
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+}
+
+.editor-variantes-componentes {
+  margin-top: 0.6rem;
+}
+
+.ayuda-variantes,
+.aviso-variantes-categoria {
+  margin: 0 0 0.85rem;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.aviso-variantes-categoria {
+  padding: 0.65rem 0.75rem;
+  color: #92400e;
+  background: #fffbeb;
+  border: 1px solid #fcd34d;
+  border-radius: 6px;
+}
+
+.editor-campos-variante {
+  gap: 0.65rem;
+}
+
+.lista-variantes-inventario {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0.7rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fila-variante-inventario {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.55rem 0.65rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+}
+
+.fila-variante-inventario span,
+.fila-variante-inventario small {
+  display: block;
+}
+
+.fila-variante-inventario small {
+  margin-top: 0.15rem;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
 }
 
 .icono-item-pos {

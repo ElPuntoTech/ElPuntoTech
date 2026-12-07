@@ -26,6 +26,12 @@
         );
       });
 
+      if (filtrados.length === 0) {
+        contenedor.innerHTML =
+          '<p class="estado-vacio-productos" role="status">No se encontraron productos que coincidan con la búsqueda.</p>';
+        return;
+      }
+
       contenedor.innerHTML = filtrados
         .map(function (p) {
           return (

@@ -488,6 +488,7 @@
                     <select id="prod-categoria" class="input-pos">
                       <option value="Microcontroladores">Microcontroladores</option>
                       <option value="Instrumentación">Instrumentación</option>
+                      <option value="Componentes">Componentes</option>
                       <option value="Herramientas">Herramientas</option>
                       <option value="Laboratorio">Laboratorio</option>
                       <option value="Prototipado">Prototipado</option>
@@ -504,8 +505,64 @@
                       <option value="speed">Multímetro / Medición</option>
                       <option value="show_chart">Osciloscopio / Señal</option>
                       <option value="electrical_services">Fuente / Energía</option>
+                      <option value="settings_input_component">Resistencia / Componente</option>
+                      <option value="battery_charging_full">Capacitor</option>
+                      <option value="flash_on">Diodo</option>
                       <option value="precision_manufacturing">Soldadura / Herramienta</option>
                     </select>
+                  </div>
+                </div>
+
+                <div class="config-componentes" id="config-componentes" hidden>
+                  <p class="aviso-variantes-categoria" id="alerta-variantes-categoria" hidden>
+                    Este producto tiene variantes. Conserva la categoría Componentes o elimina sus variantes antes de cambiarla.
+                  </p>
+                  <div class="grupo-input-pos">
+                    <label for="prod-tipo-componente">Tipo de componente</label>
+                    <select id="prod-tipo-componente" class="input-pos">
+                      <option value="resistencia">Resistencia</option>
+                      <option value="capacitor">Capacitor</option>
+                      <option value="diodo">Diodo</option>
+                      <option value="transistor">Transistor</option>
+                      <option value="otro">Otro componente</option>
+                    </select>
+                  </div>
+
+                  <div class="editor-variantes-componentes">
+                    <p class="ayuda-variantes">
+                      Agrega cada valor o referencia como una variante. Todas comparten el precio del producto,
+                      pero cada una controla su propio stock.
+                    </p>
+                    <div class="grid-dos-columnas editor-campos-variante">
+                      <div class="grupo-input-pos">
+                        <label for="prod-variante-valor" id="label-variante-valor">Valor de resistencia *</label>
+                        <input type="text" id="prod-variante-valor" class="input-pos" placeholder="Ej. 10 kΩ">
+                      </div>
+                      <div class="grupo-input-pos" id="grupo-variante-voltaje" hidden>
+                        <label for="prod-variante-voltaje">Voltaje nominal</label>
+                        <input type="text" id="prod-variante-voltaje" class="input-pos" placeholder="Ej. 25 V">
+                      </div>
+                      <div class="grupo-input-pos" id="grupo-variante-tolerancia">
+                        <label for="prod-variante-tolerancia">Tolerancia *</label>
+                        <select id="prod-variante-tolerancia" class="input-pos">
+                          <option value="">Selecciona tolerancia</option>
+                          <option value="±1%">±1%</option>
+                          <option value="±2%">±2%</option>
+                          <option value="±5%">±5%</option>
+                          <option value="±10%">±10%</option>
+                          <option value="±20%">±20%</option>
+                        </select>
+                      </div>
+                      <div class="grupo-input-pos">
+                        <label for="prod-variante-stock">Existencias de esta variante *</label>
+                        <input type="number" id="prod-variante-stock" class="input-pos" min="0" step="1" placeholder="Ej. 50">
+                      </div>
+                    </div>
+                    <button type="button" class="btn-pos-secundario btn-pos-sm" id="btn-agregar-variante">
+                      <i class="material-icons" aria-hidden="true">add</i>
+                      <span>Agregar variante</span>
+                    </button>
+                    <ul class="lista-variantes-inventario" id="lista-variantes-inventario" aria-label="Variantes del componente"></ul>
                   </div>
                 </div>
 
@@ -515,8 +572,8 @@
                     <input type="number" id="prod-precio" class="input-pos" min="100" step="100" placeholder="Ej. 25000">
                   </div>
 
-                  <div class="grupo-input-pos">
-                    <label for="prod-stock">Stock disponible *</label>
+                  <div class="grupo-input-pos" id="grupo-stock-producto">
+                    <label for="prod-stock" id="label-stock-producto">Stock disponible *</label>
                     <input type="number" id="prod-stock" class="input-pos" min="0" step="1" placeholder="Ej. 15">
                   </div>
                 </div>
