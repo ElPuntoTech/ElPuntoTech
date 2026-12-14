@@ -1018,31 +1018,101 @@
       return /gerente/i.test(String(sesionActual.rol || ''));
     }
 
+    // Biblioteca COMPLETA de íconos relevantes (electrónica y afines).
+    // No se muestran de una: se ven dentro del modal "Crear desde cero".
     const LIBRERIA_ICONOS = [
       { valor: 'memory', etiqueta: 'Chip' },
       { valor: 'developer_board', etiqueta: 'Placa' },
+      { valor: 'developer_mode', etiqueta: 'Desarrollo' },
+      { valor: 'settings_input_component', etiqueta: 'Componente' },
+      { valor: 'extension', etiqueta: 'Módulo' },
       { valor: 'sensors', etiqueta: 'Sensor' },
+      { valor: 'thermostat', etiqueta: 'Térmico' },
+      { valor: 'hearing', etiqueta: 'Audio sensor' },
+      { valor: 'gps_fixed', etiqueta: 'GPS' },
       { valor: 'speed', etiqueta: 'Medición' },
+      { valor: 'straighten', etiqueta: 'Regla' },
       { valor: 'show_chart', etiqueta: 'Señal' },
       { valor: 'electrical_services', etiqueta: 'Energía' },
-      { valor: 'settings_input_component', etiqueta: 'Componente' },
-      { valor: 'battery_charging_full', etiqueta: 'Capacitor' },
-      { valor: 'flash_on', etiqueta: 'Diodo' },
-      { valor: 'precision_manufacturing', etiqueta: 'Herramienta' },
-      { valor: 'cable', etiqueta: 'Cable' },
       { valor: 'bolt', etiqueta: 'Voltaje' },
-      { valor: 'memory_alt', etiqueta: 'Memoria' },
+      { valor: 'power', etiqueta: 'Potencia' },
+      { valor: 'power_settings_new', etiqueta: 'Encendido' },
+      { valor: 'battery_charging_full', etiqueta: 'Capacitor/batería' },
+      { valor: 'battery_full', etiqueta: 'Batería' },
+      { valor: 'charging_station', etiqueta: 'Carga' },
+      { valor: 'flash_on', etiqueta: 'Diodo/LED flash' },
+      { valor: 'flashlight_on', etiqueta: 'Linterna' },
+      { valor: 'lightbulb', etiqueta: 'Bombilla' },
+      { valor: 'emoji_objects', etiqueta: 'Iluminación' },
+      { valor: 'light_mode', etiqueta: 'Luz' },
+      { valor: 'cable', etiqueta: 'Cable' },
       { valor: 'router', etiqueta: 'Red' },
-      { valor: 'lightbulb', etiqueta: 'LED' },
-      { valor: 'thermostat', etiqueta: 'Térmico' }
+      { valor: 'wifi', etiqueta: 'WiFi' },
+      { valor: 'network_wifi', etiqueta: 'Red WiFi' },
+      { valor: 'bluetooth', etiqueta: 'Bluetooth' },
+      { valor: 'settings_input_antenna', etiqueta: 'Antena' },
+      { valor: 'cast', etiqueta: 'Transmisión' },
+      { valor: 'precision_manufacturing', etiqueta: 'Herramienta' },
+      { valor: 'build', etiqueta: 'Construcción' },
+      { valor: 'handyman', etiqueta: 'Técnico' },
+      { valor: 'engineering', etiqueta: 'Ingeniería' },
+      { valor: 'science', etiqueta: 'Laboratorio' },
+      { valor: 'computer', etiqueta: 'Computador' },
+      { valor: 'laptop', etiqueta: 'Portátil' },
+      { valor: 'desktop_windows', etiqueta: 'Escritorio' },
+      { valor: 'smartphone', etiqueta: 'Celular' },
+      { valor: 'phone_android', etiqueta: 'Smartphone' },
+      { valor: 'tablet', etiqueta: 'Tablet' },
+      { valor: 'tablet_mac', etiqueta: 'Tablet Pro' },
+      { valor: 'watch', etiqueta: 'Reloj' },
+      { valor: 'smartwatch', etiqueta: 'Reloj inteligente' },
+      { valor: 'tv', etiqueta: 'Televisor' },
+      { valor: 'camera_alt', etiqueta: 'Cámara' },
+      { valor: 'photo_camera', etiqueta: 'Foto' },
+      { valor: 'videocam', etiqueta: 'Video' },
+      { valor: 'mic', etiqueta: 'Micrófono' },
+      { valor: 'headphones', etiqueta: 'Audífonos' },
+      { valor: 'headset', etiqueta: 'Diadema' },
+      { valor: 'speaker', etiqueta: 'Altavoz' },
+      { valor: 'volume_up', etiqueta: 'Sonido' },
+      { valor: 'radio', etiqueta: 'Radio' },
+      { valor: 'gamepad', etiqueta: 'Control' },
+      { valor: 'sports_esports', etiqueta: 'Gaming' },
+      { valor: 'mouse', etiqueta: 'Ratón' },
+      { valor: 'keyboard', etiqueta: 'Teclado' },
+      { valor: 'print', etiqueta: 'Impresora' },
+      { valor: 'storage', etiqueta: 'Almacenamiento' },
+      { valor: 'sd_storage', etiqueta: 'Tarjeta SD' },
+      { valor: 'sim_card', etiqueta: 'SIM' },
+      { valor: 'toys', etiqueta: 'Juguetes RC' }
     ];
 
-    function renderizarSelectorIconos() {
+    function renderizarSelectorIconos(filtroIconos) {
       const grid = document.getElementById('selector-iconos-grid');
       const selectOculto = document.getElementById('prod-icono');
       if (!grid || !selectOculto) return;
+      // El select oculto refleja TODA la biblioteca (para cargar/guardar cualquier ícono)
+      const valorPrevioSelect = selectOculto.value;
+      selectOculto.innerHTML = LIBRERIA_ICONOS.map(function (item) {
+        return '<option value="' + item.valor + '">' + item.etiqueta + ' (' + item.valor + ')</option>';
+      }).join('');
+      selectOculto.value = LIBRERIA_ICONOS.some(function (i) { return i.valor === valorPrevioSelect; })
+        ? valorPrevioSelect
+        : 'memory';
+
+      const qIconos = String(filtroIconos || '').trim().toLowerCase();
+      const visiblesIconos = LIBRERIA_ICONOS.filter(function (item) {
+        return !qIconos || (item.valor + ' ' + item.etiqueta).toLowerCase().includes(qIconos);
+      });
+      const contadorIconos = document.getElementById('contador-iconos-modal');
+      if (contadorIconos) {
+        contadorIconos.textContent = visiblesIconos.length + (visiblesIconos.length === 1 ? ' icono' : ' iconos');
+      }
+      const vacioIconos = document.getElementById('iconos-vacio-modal');
+      if (vacioIconos) vacioIconos.hidden = visiblesIconos.length > 0;
+
       const esGerente = esGerenteActual();
-      grid.innerHTML = LIBRERIA_ICONOS.map(function (item) {
+      grid.innerHTML = visiblesIconos.map(function (item) {
         return (
           '<button type="button" class="btn-icono-picker' +
           (selectOculto.value === item.valor ? ' seleccionado' : '') +
@@ -1076,30 +1146,27 @@
     function sincronizarSelectorIconos() {
       const grid = document.getElementById('selector-iconos-grid');
       const selectOculto = document.getElementById('prod-icono');
-      if (!grid || !selectOculto) return;
-      grid.querySelectorAll('[data-icono-pick]').forEach(function (btn) {
-        const activo = btn.dataset.iconoPick === selectOculto.value;
-        btn.classList.toggle('seleccionado', activo);
-        btn.setAttribute('aria-selected', String(activo));
-      });
+      if (!selectOculto) return;
+      if (grid) {
+        grid.querySelectorAll('[data-icono-pick]').forEach(function (btn) {
+          const activo = btn.dataset.iconoPick === selectOculto.value;
+          btn.classList.toggle('seleccionado', activo);
+          btn.setAttribute('aria-selected', String(activo));
+        });
+      }
+      // Vista previa compacta en el formulario (la cuadrícula ya no se muestra de una)
+      const previewIcono = document.querySelector('#icono-actual-preview i');
+      const nombreIconoEl = document.getElementById('icono-actual-nombre');
+      const valorIconoEl = document.getElementById('icono-actual-valor');
+      const itemActual = LIBRERIA_ICONOS.find(function (i) { return i.valor === selectOculto.value; });
+      if (previewIcono) previewIcono.textContent = selectOculto.value || 'memory';
+      if (nombreIconoEl) nombreIconoEl.textContent = itemActual ? itemActual.etiqueta : (selectOculto.value || '—');
+      if (valorIconoEl) valorIconoEl.textContent = selectOculto.value || '—';
     }
 
     function aplicarRestriccionesGerente() {
       const esGerente = esGerenteActual();
       renderizarSelectorIconos();
-      const panel = document.getElementById('panel-crear-desde-cero');
-      const btnDesdeCero = document.getElementById('btn-crear-componente-desde-cero');
-      const notaRestriccion = document.getElementById('restriccion-gerente-desde-cero');
-      if (panel) panel.classList.toggle('restringido', !esGerente);
-      if (btnDesdeCero) {
-        btnDesdeCero.disabled = !esGerente;
-        btnDesdeCero.title = esGerente ? 'Crear variante o componente desde cero' : 'Solo el rol Gerente puede crear variantes/componentes desde cero';
-      }
-      if (notaRestriccion) {
-        notaRestriccion.innerHTML = esGerente
-          ? '<i class="material-icons" aria-hidden="true">verified_user</i><span>Tienes acceso de <strong>Gerente</strong> para crear variantes/componentes e íconos.</span>'
-          : '<i class="material-icons" aria-hidden="true">lock</i><span>Disponible únicamente para el rol <strong>Gerente</strong>.</span>';
-      }
       if (typeof actualizarFormularioComponentes === 'function') {
         actualizarFormularioComponentes();
       }
@@ -1110,6 +1177,15 @@
           ? 'Crear una categoría nueva (se suma a las existentes)'
           : 'Solo el rol Gerente puede crear categorías nuevas';
       }
+      // Botones "Crear desde cero" (formulario e Inventario): solo Gerente
+      ['btn-abrir-crear-desde-cero', 'btn-crear-desde-cero-inventario'].forEach(function (idBtn) {
+        const btn = document.getElementById(idBtn);
+        if (!btn) return;
+        btn.disabled = !esGerente;
+        btn.title = esGerente
+          ? 'Abrir biblioteca de íconos y categorías para crear desde cero'
+          : 'Solo el rol Gerente puede crear desde cero (íconos y categorías nuevas)';
+      });
     }
 
     function sumarStockVariantes(variantes) {
@@ -1696,7 +1772,13 @@
       const btnNuevoProd = document.getElementById('btn-nuevo-producto');
       const btnEditarPrev = document.getElementById('btn-editar-preview-cat');
       permisoInventarioSesion = !!perms.inventario;
-      sincronizarVisibilidadPanelCatalogo();
+      permisoDirectorioSesion = !!perms.directorio;
+      permisoFacturacionSesion = !!perms.facturacion;
+      sincronizarTodosPanelesOcultables();
+      const btnTogglePanelCatPerfil = document.getElementById('btn-toggle-panel-form-catalogo');
+      if (btnTogglePanelCatPerfil) btnTogglePanelCatPerfil.style.display = perms.inventario ? '' : 'none';
+      const btnDesdeCeroToolbarPerfil = document.getElementById('btn-crear-desde-cero-inventario');
+      if (btnDesdeCeroToolbarPerfil) btnDesdeCeroToolbarPerfil.style.display = perms.inventario ? '' : 'none';
       if (btnNuevoProd) btnNuevoProd.style.display = perms.inventario ? '' : 'none';
       if (btnEditarPrev) btnEditarPrev.style.display = perms.inventario ? '' : 'none';
 
@@ -2423,8 +2505,9 @@
         if (btnCrearPos) {
           btnCrearPos.addEventListener('click', function () {
             activarVistaWorkspace('catalogo');
-            const btnDesdeCero = document.getElementById('btn-crear-componente-desde-cero');
-            if (btnDesdeCero) btnDesdeCero.click();
+            setPanelCatalogoOculto(false);
+            limpiarFormProducto();
+            abrirModalDesdeCero();
           });
         }
         return;
@@ -2563,6 +2646,9 @@
           precio: prod.precio,
           cantidad: 1
         });
+      }
+      if (typeof setPanelOcultable === 'function' && panelesOcultables.ticket) {
+        setPanelOcultable(panelesOcultables.ticket, false);
       }
       renderizarTicketFactura();
       if (window.anunciarAccesibilidadPOS) {
@@ -4326,65 +4412,320 @@ function formatearMiles(num) {
       });
     }
 
-    const btnCrearDesdeCero = document.getElementById('btn-crear-componente-desde-cero');
-    if (btnCrearDesdeCero) {
-      btnCrearDesdeCero.addEventListener('click', function () {
+    // --- Modal "Crear desde cero": biblioteca de íconos + categoría nueva/existente ---
+    const modalDesdeCero = document.getElementById('modal-desde-cero-overlay');
+    let iconoAlAbrirModalDesdeCero = 'memory';
+
+    function poblarSelectCategoriaModal() {
+      const selModalCat = document.getElementById('sel-categoria-modal');
+      const selFormCat = document.getElementById('prod-categoria');
+      if (!selModalCat || !selFormCat) return;
+      const valorPrevio = selModalCat.value;
+      selModalCat.innerHTML = Array.from(selFormCat.options)
+        .filter(function (o) { return o.value !== '__crear_categoria__'; })
+        .map(function (o) {
+          return '<option value="' + escaparHTML(o.value) + '">' + escaparHTML(o.textContent) + '</option>';
+        })
+        .join('');
+      if (Array.from(selModalCat.options).some(function (o) { return o.value === valorPrevio; })) {
+        selModalCat.value = valorPrevio;
+      }
+    }
+
+    function renderizarListaCategoriasPersonalizadas() {
+      const cont = document.getElementById('lista-categorias-personalizadas');
+      if (!cont) return;
+      if (!categoriasPersonalizadas.length) {
+        cont.innerHTML =
+          '<p class="ayuda-campo-pos" style="margin:0;">Aún no creaste categorías personalizadas. Las categorías base (plantillas) no se pueden eliminar.</p>';
+        return;
+      }
+      cont.innerHTML = categoriasPersonalizadas.map(function (nombreCategoria) {
+        const enUso = productos.filter(function (p) { return p.categoria === nombreCategoria; }).length;
+        return (
+          '<div class="fila-categoria-custom">' +
+          '<div><strong style="display:block;font-size:0.88rem;color:var(--text-primary);">' + escaparHTML(nombreCategoria) + '</strong>' +
+          '<span class="conteo-cat">' + (enUso ? enUso + (enUso === 1 ? ' producto la usa' : ' productos la usan') : 'Sin productos asignados') + '</span></div>' +
+          '<button type="button" class="btn-pos-secundario btn-pos-sm" style="color:#ef4444;" data-borrar-categoria="' + escaparHTML(nombreCategoria) + '" title="Eliminar categoría" aria-label="Eliminar categoría ' + escaparHTML(nombreCategoria) + '">' +
+          '<i class="material-icons" style="font-size:0.95rem;" aria-hidden="true">delete</i><span>Eliminar</span></button>' +
+          '</div>'
+        );
+      }).join('');
+      cont.querySelectorAll('[data-borrar-categoria]').forEach(function (btn) {
+        btn.addEventListener('click', async function () {
+          const nombreCategoria = btn.dataset.borrarCategoria;
+          const enUso = productos.filter(function (p) { return p.categoria === nombreCategoria; }).length;
+          if (enUso > 0) {
+            mostrarNotificacion(
+              'No se puede eliminar "' + nombreCategoria + '": la usan ' + enUso + (enUso === 1 ? ' producto' : ' productos') + '. Cámbiales la categoría primero.',
+              'lock'
+            );
+            return;
+          }
+          const confirmado = await confirmarAccionPOS({
+            titulo: 'Eliminar categoría',
+            mensaje: '¿Eliminar la categoría personalizada <strong>"' + escaparHTML(nombreCategoria) + '"</strong>?',
+            detalle: 'Las categorías base (plantillas) no se afectan. Esta categoría desaparecerá de la lista.',
+            textoConfirmar: 'Sí, eliminar'
+          });
+          if (!confirmado) return;
+          categoriasPersonalizadas = categoriasPersonalizadas.filter(function (c) {
+            return c !== nombreCategoria;
+          });
+          guardarCategoriasPersonalizadas();
+          asegurarOpcionesCategorias();
+          poblarSelectCategoriaModal();
+          const selFormCat = document.getElementById('prod-categoria');
+          if (selFormCat && selFormCat.value === nombreCategoria) {
+            selFormCat.value = 'Microcontroladores';
+            ultimaCategoriaValida = 'Microcontroladores';
+            actualizarFormularioComponentes();
+          }
+          renderizarListaCategoriasPersonalizadas();
+          mostrarNotificacion('Categoría "' + nombreCategoria + '" eliminada', 'delete');
+        });
+      });
+    }
+
+    function abrirModalDesdeCero() {
+      if (!esGerenteActual()) {
+        mostrarNotificacion('Solo el rol Gerente puede crear desde cero (íconos y categorías nuevas).', 'lock');
+        return;
+      }
+      if (!modalDesdeCero) return;
+      const selIcono = document.getElementById('prod-icono');
+      iconoAlAbrirModalDesdeCero = selIcono ? selIcono.value : 'memory';
+      poblarSelectCategoriaModal();
+      renderizarListaCategoriasPersonalizadas();
+
+      const buscadorIconos = document.getElementById('buscador-iconos-modal');
+      if (buscadorIconos) buscadorIconos.value = '';
+      renderizarSelectorIconos('');
+
+      const selFormCat = document.getElementById('prod-categoria');
+      const radioExistente = document.getElementById('radio-categoria-existente-modal');
+      const radioNueva = document.getElementById('radio-categoria-nueva-modal');
+      const selModalCat = document.getElementById('sel-categoria-modal');
+      const inpModalCat = document.getElementById('inp-categoria-modal');
+      if (selFormCat && selFormCat.value === '__crear_categoria__') {
+        if (radioNueva) radioNueva.checked = true;
+        const inpFormCat = document.getElementById('prod-categoria-nueva');
+        if (inpModalCat) inpModalCat.value = inpFormCat ? inpFormCat.value : '';
+      } else {
+        if (radioExistente) radioExistente.checked = true;
+        if (selModalCat && selFormCat) selModalCat.value = selFormCat.value;
+      }
+      sincronizarInputsCategoriaModal();
+      modalDesdeCero.classList.remove('oculto');
+      if (buscadorIconos) buscadorIconos.focus();
+    }
+
+    function cerrarModalDesdeCero(restaurarIcono) {
+      if (!modalDesdeCero) return;
+      modalDesdeCero.classList.add('oculto');
+      if (restaurarIcono) {
+        const selIcono = document.getElementById('prod-icono');
+        if (selIcono) selIcono.value = iconoAlAbrirModalDesdeCero;
+        sincronizarSelectorIconos();
+      }
+    }
+
+    function sincronizarInputsCategoriaModal() {
+      const radioNueva = document.getElementById('radio-categoria-nueva-modal');
+      const selModalCat = document.getElementById('sel-categoria-modal');
+      const inpModalCat = document.getElementById('inp-categoria-modal');
+      const esNueva = radioNueva && radioNueva.checked;
+      if (selModalCat) selModalCat.disabled = esNueva;
+      if (inpModalCat) inpModalCat.disabled = !esNueva;
+    }
+
+    const btnAbrirDesdeCeroForm = document.getElementById('btn-abrir-crear-desde-cero');
+    if (btnAbrirDesdeCeroForm) {
+      btnAbrirDesdeCeroForm.addEventListener('click', abrirModalDesdeCero);
+    }
+    const btnDesdeCeroToolbar = document.getElementById('btn-crear-desde-cero-inventario');
+    if (btnDesdeCeroToolbar) {
+      btnDesdeCeroToolbar.addEventListener('click', function () {
         if (!esGerenteActual()) {
-          mostrarNotificacion('Solo el rol Gerente puede crear variantes/componentes desde cero.', 'lock');
+          mostrarNotificacion('Solo el rol Gerente puede crear desde cero (íconos y categorías nuevas).', 'lock');
           return;
         }
         setPanelCatalogoOculto(false);
         limpiarFormProducto();
-        document.getElementById('prod-categoria').value = 'Componentes';
-        document.getElementById('prod-tipo-componente').value = 'resistencia';
-        document.getElementById('prod-icono').value = 'settings_input_component';
-        actualizarFormularioComponentes();
-        sincronizarSelectorIconos();
+        abrirModalDesdeCero();
         const nombreInp = document.getElementById('prod-nombre');
         if (nombreInp) nombreInp.focus();
-        mostrarNotificacion('Modo creación desde cero: completa los datos, agrega variantes y elige el ícono.', 'add_circle');
+      });
+    }
+    const btnCerrarDesdeCero = document.getElementById('btn-cerrar-modal-desde-cero');
+    if (btnCerrarDesdeCero) {
+      btnCerrarDesdeCero.addEventListener('click', function () { cerrarModalDesdeCero(true); });
+    }
+    const btnCancelarDesdeCero = document.getElementById('btn-cancelar-desde-cero');
+    if (btnCancelarDesdeCero) {
+      btnCancelarDesdeCero.addEventListener('click', function () { cerrarModalDesdeCero(true); });
+    }
+    if (modalDesdeCero) {
+      modalDesdeCero.addEventListener('click', function (e) {
+        if (e.target === modalDesdeCero) cerrarModalDesdeCero(true);
+      });
+    }
+    const buscadorIconosModal = document.getElementById('buscador-iconos-modal');
+    if (buscadorIconosModal) {
+      buscadorIconosModal.addEventListener('input', function () {
+        renderizarSelectorIconos(buscadorIconosModal.value);
+      });
+    }
+    ['radio-categoria-existente-modal', 'radio-categoria-nueva-modal'].forEach(function (idRadio) {
+      const radio = document.getElementById(idRadio);
+      if (radio) radio.addEventListener('change', sincronizarInputsCategoriaModal);
+    });
+    const btnAplicarDesdeCero = document.getElementById('btn-aplicar-desde-cero');
+    if (btnAplicarDesdeCero) {
+      btnAplicarDesdeCero.addEventListener('click', function () {
+        if (!esGerenteActual()) {
+          mostrarNotificacion('Solo el rol Gerente puede crear desde cero (íconos y categorías nuevas).', 'lock');
+          return;
+        }
+        const selFormCat = document.getElementById('prod-categoria');
+        const radioNueva = document.getElementById('radio-categoria-nueva-modal');
+        if (radioNueva && radioNueva.checked) {
+          const inpModalCat = document.getElementById('inp-categoria-modal');
+          const nombreCategoriaNueva = inpModalCat ? inpModalCat.value.trim() : '';
+          if (nombreCategoriaNueva.length < 3) {
+            mostrarNotificacion('Escribe el nombre de la categoría nueva (mínimo 3 caracteres).', 'warning');
+            if (inpModalCat) inpModalCat.focus();
+            return;
+          }
+          const yaExiste = Array.from(selFormCat.options).some(function (o) {
+            return o.value !== '__crear_categoria__' && o.value.toLowerCase() === nombreCategoriaNueva.toLowerCase();
+          });
+          if (yaExiste) {
+            mostrarNotificacion('La categoría "' + nombreCategoriaNueva + '" ya existe. Úsala como existente o elige otro nombre.', 'warning');
+            return;
+          }
+          selFormCat.value = '__crear_categoria__';
+          const inpFormCat = document.getElementById('prod-categoria-nueva');
+          if (inpFormCat) inpFormCat.value = nombreCategoriaNueva;
+        } else {
+          const selModalCat = document.getElementById('sel-categoria-modal');
+          if (!selModalCat || !selModalCat.value) {
+            mostrarNotificacion('Selecciona una categoría existente.', 'warning');
+            return;
+          }
+          selFormCat.value = selModalCat.value;
+          ultimaCategoriaValida = selModalCat.value;
+        }
+        actualizarFormularioComponentes();
+        sincronizarSelectorIconos();
+        cerrarModalDesdeCero(false);
+        mostrarNotificacion('Ícono y categoría aplicados. Completa el resto del producto y guarda.', 'add_circle');
       });
     }
 
-    // --- Panel derecho del Catálogo ocultable (como el menú lateral) ---
-    let panelCatalogoOculto = (function () {
-      try { return localStorage.getItem('elpuntotech_panel_catalogo_oculto') === '1'; } catch (e) { return false; }
-    })();
+    // --- Paneles derechos ocultables (Catálogo, Clientes y Facturación), como el menú lateral ---
     let permisoInventarioSesion = false;
+    let permisoDirectorioSesion = false;
+    let permisoFacturacionSesion = false;
 
-    function sincronizarVisibilidadPanelCatalogo() {
-      const panel = document.getElementById('panel-form-catalogo');
-      const grid = document.getElementById('grid-catalogo-pc');
-      const btnMostrar = document.getElementById('btn-mostrar-panel-form-catalogo');
+    function leerPanelOcultoStorage(clave) {
+      try { return localStorage.getItem(clave) === '1'; } catch (e) { return false; }
+    }
+
+    const panelesOcultables = {
+      catalogo: {
+        panelId: 'panel-form-catalogo',
+        gridId: 'grid-catalogo-pc',
+        solapaId: 'btn-mostrar-panel-form-catalogo',
+        storageKey: 'elpuntotech_panel_catalogo_oculto',
+        oculto: leerPanelOcultoStorage('elpuntotech_panel_catalogo_oculto'),
+        permiso: function () { return permisoInventarioSesion; }
+      },
+      directorio: {
+        panelId: 'panel-form-directorio',
+        gridId: 'grid-directorio-pc',
+        solapaId: 'btn-mostrar-panel-directorio',
+        storageKey: 'elpuntotech_panel_directorio_oculto',
+        oculto: leerPanelOcultoStorage('elpuntotech_panel_directorio_oculto'),
+        permiso: function () { return permisoDirectorioSesion; }
+      },
+      ticket: {
+        panelId: 'panel-ticket-factura',
+        gridId: 'grid-facturacion-pc',
+        solapaId: 'btn-mostrar-panel-ticket',
+        storageKey: 'elpuntotech_panel_ticket_oculto',
+        oculto: leerPanelOcultoStorage('elpuntotech_panel_ticket_oculto'),
+        permiso: function () { return permisoFacturacionSesion; }
+      }
+    };
+
+    function sincronizarPanelOcultable(cfg) {
+      const panel = document.getElementById(cfg.panelId);
+      const grid = document.getElementById(cfg.gridId);
+      const solapa = document.getElementById(cfg.solapaId);
       if (!panel) return;
-      const mostrar = permisoInventarioSesion && !panelCatalogoOculto;
+      const puede = !!cfg.permiso();
+      const mostrar = puede && !cfg.oculto;
       panel.style.display = mostrar ? '' : 'none';
       if (grid) grid.classList.toggle('panel-derecho-oculto', !mostrar);
-      if (btnMostrar) btnMostrar.classList.toggle('oculto', mostrar || !permisoInventarioSesion);
+      if (solapa) solapa.classList.toggle('oculto', mostrar || !puede);
+      if (cfg === panelesOcultables.catalogo) {
+        const btnToggleCat = document.getElementById('btn-toggle-panel-form-catalogo');
+        if (btnToggleCat) {
+          const spanBtn = btnToggleCat.querySelector('span');
+          if (spanBtn) spanBtn.textContent = cfg.oculto ? 'Mostrar panel' : 'Ocultar panel';
+          btnToggleCat.setAttribute('aria-expanded', String(mostrar));
+        }
+      }
     }
 
+    function sincronizarTodosPanelesOcultables() {
+      Object.keys(panelesOcultables).forEach(function (clavePanel) {
+        sincronizarPanelOcultable(panelesOcultables[clavePanel]);
+      });
+    }
+
+    function setPanelOcultable(cfg, oculto) {
+      cfg.oculto = !!oculto;
+      try { localStorage.setItem(cfg.storageKey, cfg.oculto ? '1' : '0'); } catch (e) {}
+      sincronizarPanelOcultable(cfg);
+    }
+
+    // Compatibilidad con llamadas existentes del Catálogo
+    function sincronizarVisibilidadPanelCatalogo() {
+      sincronizarPanelOcultable(panelesOcultables.catalogo);
+    }
     function setPanelCatalogoOculto(oculto) {
-      panelCatalogoOculto = !!oculto;
-      try {
-        localStorage.setItem('elpuntotech_panel_catalogo_oculto', panelCatalogoOculto ? '1' : '0');
-      } catch (e) {}
-      sincronizarVisibilidadPanelCatalogo();
+      setPanelOcultable(panelesOcultables.catalogo, oculto);
     }
 
-    const btnOcultarPanelCat = document.getElementById('btn-ocultar-panel-form-catalogo');
-    if (btnOcultarPanelCat) {
-      btnOcultarPanelCat.addEventListener('click', function () {
-        setPanelCatalogoOculto(true);
-        mostrarNotificacion('Panel de creación/edición oculto. Usa la solapa redonda para mostrarlo de nuevo.', 'view_column');
+    [
+      { idBtn: 'btn-ocultar-panel-form-catalogo', clave: 'catalogo', mensaje: 'Panel de creación/edición oculto. Usa la solapa redonda o el botón de la barra para mostrarlo.' },
+      { idBtn: 'btn-ocultar-panel-directorio', clave: 'directorio', mensaje: 'Panel de registro oculto. Usa la solapa redonda para mostrarlo de nuevo.' },
+      { idBtn: 'btn-ocultar-panel-ticket', clave: 'ticket', mensaje: 'Ticket oculto. Usa la solapa redonda para mostrarlo de nuevo.' }
+    ].forEach(function (cfgBtn) {
+      const btn = document.getElementById(cfgBtn.idBtn);
+      if (!btn) return;
+      btn.addEventListener('click', function () {
+        setPanelOcultable(panelesOcultables[cfgBtn.clave], true);
+        mostrarNotificacion(cfgBtn.mensaje, 'view_column');
+      });
+    });
+    Object.keys(panelesOcultables).forEach(function (clavePanel) {
+      const cfg = panelesOcultables[clavePanel];
+      const solapa = document.getElementById(cfg.solapaId);
+      if (!solapa) return;
+      solapa.addEventListener('click', function () {
+        setPanelOcultable(cfg, false);
+      });
+    });
+    const btnTogglePanelCat2 = document.getElementById('btn-toggle-panel-form-catalogo');
+    if (btnTogglePanelCat2) {
+      btnTogglePanelCat2.addEventListener('click', function () {
+        setPanelOcultable(panelesOcultables.catalogo, !panelesOcultables.catalogo.oculto);
       });
     }
-    const btnMostrarPanelCat = document.getElementById('btn-mostrar-panel-form-catalogo');
-    if (btnMostrarPanelCat) {
-      btnMostrarPanelCat.addEventListener('click', function () {
-        setPanelCatalogoOculto(false);
-      });
-    }
-    sincronizarVisibilidadPanelCatalogo();
+    sincronizarTodosPanelesOcultables();
 
     const btnEditarPreviewCat = document.getElementById('btn-editar-preview-cat');
     if (btnEditarPreviewCat) {
@@ -4643,6 +4984,7 @@ function formatearMiles(num) {
             return e.id === id;
           });
           if (!ent) return;
+          setPanelOcultable(panelesOcultables.directorio, false);
           entidadEditandoId = ent.id;
           document.getElementById('titulo-form-entidad').textContent = 'Editar Registro';
           document.getElementById('ent-tipo').value = ent.tipo;
@@ -4709,7 +5051,10 @@ function formatearMiles(num) {
       if (t) t.textContent = 'Crear Nuevo Registro';
     }
 
-    if (btnNuevoDir) btnNuevoDir.addEventListener('click', limpiarFormDirectorio);
+    if (btnNuevoDir) btnNuevoDir.addEventListener('click', function () {
+      setPanelOcultable(panelesOcultables.directorio, false);
+      limpiarFormDirectorio();
+    });
     if (btnDescartarDir) btnDescartarDir.addEventListener('click', limpiarFormDirectorio);
 
     if (formDirectorio) {

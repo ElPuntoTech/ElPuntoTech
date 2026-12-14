@@ -2850,3 +2850,30 @@ main[tabindex="-1"]:focus {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
 }
 .boton-colapsar-menu:hover { background-color: var(--accent); border-color: var(--accent); color: var(--accent-contrast, #ffffff); }
+
+/* ===== Crear desde cero (modal biblioteca) + paneles derechos ocultables ===== */
+.icono-seleccionado-actual {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.55rem 0.7rem;
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+}
+#selector-iconos-grid { max-height: 290px; overflow-y: auto; padding-right: 0.2rem; }
+.grid-facturacion-pc, .grid-directorio-pc { position: relative; }
+.grid-facturacion-pc.panel-derecho-oculto,
+.grid-directorio-pc.panel-derecho-oculto { grid-template-columns: 1fr; }
+.fila-categoria-custom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.5rem 0.7rem;
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  margin-bottom: 0.45rem;
+}
+.fila-categoria-custom .conteo-cat { font-size: 0.76rem; color: var(--text-secondary); }

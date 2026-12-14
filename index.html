@@ -323,14 +323,21 @@
 
         <!-- VISTA B: FACTURACIÓN -->
         <section class="vista-workspace animar-vista" data-vista="facturacion" id="vista-facturacion" style="display:none;">
-          <div class="grid-facturacion-pc">
+          <div class="grid-facturacion-pc" id="grid-facturacion-pc">
+            <button type="button" class="solapa-panel-derecho oculto" id="btn-mostrar-panel-ticket" title="Mostrar ticket/comprobante" aria-label="Mostrar panel del ticket de facturación">
+              <i class="material-icons" aria-hidden="true">view_column</i>
+            </button>
             <!-- Columna izquierda: Buscador + Productos disponibles -->
             <div class="panel-pos-caja">
-              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.85rem;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;flex-wrap:wrap;margin-bottom:0.85rem;">
                 <div>
                   <span class="etiqueta-seccion" style="margin:0;">MOSTRADOR DE VENTAS</span>
                   <h2 style="margin:0.2rem 0 0;font-size:1.35rem;">Seleccionar Productos</h2>
                 </div>
+                <button type="button" class="btn-pos-secundario btn-pos-sm" id="btn-ocultar-panel-ticket" title="Ocultar el ticket para ver más productos" aria-label="Ocultar panel del ticket">
+                  <i class="material-icons" style="font-size:1rem;" aria-hidden="true">chevron_right</i>
+                  <span>Ocultar ticket</span>
+                </button>
               </div>
 
               <div class="barra-busqueda-pos">
@@ -341,8 +348,8 @@
               <div class="lista-productos-facturacion" id="lista-productos-pos"></div>
             </div>
 
-            <!-- Columna derecha: Ticket / Comprobante de Factura -->
-            <div class="panel-ticket-factura">
+            <!-- Columna derecha: Ticket / Comprobante de Factura (ocultable) -->
+            <div class="panel-ticket-factura" id="panel-ticket-factura">
               <div class="cabecera-ticket">
                 <div>
                   <span style="font-size:0.75rem;color:var(--text-secondary);display:block;">COMPROBANTE DE VENTA</span>
@@ -492,9 +499,17 @@
                   <div style="display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;">
                     <label class="texto-solo-lector" for="buscador-catalogo-pc">Buscar productos de inventario por código SKU, nombre o categoría</label>
                     <input type="text" id="buscador-catalogo-pc" class="input-pos" style="width:230px;" placeholder="Buscar SKU, nombre o categoría...">
+                    <button type="button" class="btn-pos-secundario btn-pos-sm" id="btn-toggle-panel-form-catalogo" title="Ocultar o mostrar el panel de creación/edición" aria-expanded="true">
+                      <i class="material-icons" style="font-size:1rem;" aria-hidden="true">chevron_right</i>
+                      <span>Ocultar panel</span>
+                    </button>
                     <button type="button" class="btn-pos-primario btn-pos-sm" id="btn-nuevo-producto">
                       <i class="material-icons" style="font-size:1rem;">add</i>
                       <span>Nuevo producto</span>
+                    </button>
+                    <button type="button" class="btn-pos-primario btn-pos-sm" id="btn-crear-desde-cero-inventario" title="Elegir ícono de la biblioteca completa y crear o usar una categoría">
+                      <i class="material-icons" style="font-size:1rem;" aria-hidden="true">add_circle</i>
+                      <span>Crear desde cero</span>
                     </button>
                   </div>
                 </div>
@@ -564,8 +579,20 @@
                   </div>
 
                   <div class="grupo-input-pos">
-                    <label id="label-prod-icono">Ícono visual (librería del proyecto)</label>
-                    <div class="selector-iconos-grid" id="selector-iconos-grid" role="listbox" aria-labelledby="label-prod-icono"></div>
+                    <label id="label-prod-icono">Ícono del producto</label>
+                    <div class="icono-seleccionado-actual">
+                      <span class="icono-item-pos" id="icono-actual-preview" style="width:42px;height:42px;flex:0 0 auto;">
+                        <i class="material-icons" aria-hidden="true">memory</i>
+                      </span>
+                      <div style="flex:1;min-width:0;">
+                        <strong id="icono-actual-nombre" style="display:block;font-size:0.9rem;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Chip</strong>
+                        <span id="icono-actual-valor" class="celda-codigo" style="font-size:0.76rem;color:var(--text-secondary);">memory</span>
+                      </div>
+                      <button type="button" class="btn-pos-primario btn-pos-sm" id="btn-abrir-crear-desde-cero" title="Abrir biblioteca de íconos y categorías para crear desde cero">
+                        <i class="material-icons" style="font-size:1rem;" aria-hidden="true">add_circle</i>
+                        <span>Crear desde cero</span>
+                      </button>
+                    </div>
                     <p class="ayuda-campo-pos" id="ayuda-icono-gerente">
                       <i class="material-icons" aria-hidden="true">lock</i>
                       <span>Solo el rol <strong>Gerente</strong> puede elegir el ícono de un producto nuevo.</span>
@@ -591,25 +618,10 @@
                   </div>
                 </div>
 
-                <div class="panel-crear-desde-cero" id="panel-crear-desde-cero">
-                  <div style="display:flex;align-items:flex-start;gap:0.55rem;">
-                    <i class="material-icons" style="font-size:1.2rem;color:var(--accent);margin-top:0.1rem;" aria-hidden="true">add_circle</i>
-                    <div>
-                      <strong style="display:block;font-size:0.92rem;color:var(--text-primary);">¿No existe la variante o componente buscado?</strong>
-                      <span style="display:block;font-size:0.82rem;color:var(--text-secondary);line-height:1.45;margin-top:0.15rem;">
-                        Crea un componente o variante desde cero: define su tipo (resistencia, capacitor, diodo, transistor, microcontrolador u otro), su referencia y su stock por variante. También puedes elegir su ícono en el selector visual de arriba.
-                      </span>
-                      <span class="restriccion-gerente-texto" id="restriccion-gerente-desde-cero">
-                        <i class="material-icons" aria-hidden="true">lock</i>
-                        Disponible únicamente para el rol <strong>Gerente</strong>.
-                      </span>
-                    </div>
-                  </div>
-                  <button type="button" class="btn-pos-primario btn-pos-sm" id="btn-crear-componente-desde-cero">
-                    <i class="material-icons" style="font-size:1rem;" aria-hidden="true">add</i>
-                    <span>Crear variante/componente desde cero</span>
-                  </button>
-                </div>
+                <p class="ayuda-campo-pos" style="margin:-0.35rem 0 0.9rem;">
+                  <i class="material-icons" aria-hidden="true">info</i>
+                  <span>¿No existe la variante o componente buscado? Usa <strong>«Crear desde cero»</strong> para elegir ícono y categoría, y agrega las variantes (valor, voltaje/tolerancia y stock) en el editor de abajo.</span>
+                </p>
 
                 <div class="config-componentes" id="config-componentes" hidden>
                   <p class="aviso-variantes-categoria" id="alerta-variantes-categoria" hidden>
@@ -698,7 +710,10 @@
 
         <!-- VISTA D: CLIENTES Y PROVEEDORES -->
         <section class="vista-workspace animar-vista" data-vista="directorio" id="vista-directorio" style="display:none;">
-          <div class="grid-directorio-pc">
+          <div class="grid-directorio-pc" id="grid-directorio-pc">
+            <button type="button" class="solapa-panel-derecho oculto" id="btn-mostrar-panel-directorio" title="Mostrar panel de registro" aria-label="Mostrar panel de registro de clientes y proveedores">
+              <i class="material-icons" aria-hidden="true">view_column</i>
+            </button>
             <div class="panel-pos-caja">
               <div class="barra-superior-directorio">
                 <div>
@@ -709,6 +724,10 @@
                   <button type="button" class="btn-pos-primario btn-pos-sm" data-filtro-dir="todos">Todos</button>
                   <button type="button" class="btn-pos-secundario btn-pos-sm" data-filtro-dir="cliente">Clientes</button>
                   <button type="button" class="btn-pos-secundario btn-pos-sm" data-filtro-dir="proveedor">Proveedores</button>
+                  <button type="button" class="btn-pos-secundario btn-pos-sm" id="btn-ocultar-panel-directorio" title="Ocultar el panel de registro para ver más directorio" aria-label="Ocultar panel de registro">
+                    <i class="material-icons" style="font-size:1rem;" aria-hidden="true">chevron_right</i>
+                    <span>Ocultar panel</span>
+                  </button>
                   <button type="button" class="btn-pos-primario btn-pos-sm" id="btn-nuevo-directorio">
                     <i class="material-icons" style="font-size:1rem;">add</i>Crear nuevo
                   </button>
@@ -718,8 +737,8 @@
               <div class="lista-entidades-pc" id="lista-directorio-pc"></div>
             </div>
 
-            <!-- Formulario lateral de edición / creación -->
-            <div class="panel-pos-caja">
+            <!-- Formulario lateral de edición / creación (ocultable) -->
+            <div class="panel-pos-caja" id="panel-form-directorio">
               <span class="etiqueta-seccion" style="margin:0;">FICHA DE REGISTRO</span>
               <h2 style="margin:0.2rem 0 1rem;font-size:1.25rem;" id="titulo-form-entidad">Crear Nuevo Registro</h2>
 
@@ -1474,6 +1493,86 @@
           <strong>ElPuntoTech</strong> · Plataforma POS · "Control preciso y tecnología inteligente para tu punto de venta. "
         </div>
       </footer>
+    </div>
+
+    <!-- MODAL CREAR DESDE CERO: biblioteca completa de íconos + categoría (nueva o existente) -->
+    <div class="overlay-modal-pos oculto" id="modal-desde-cero-overlay" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-desde-cero">
+      <div class="tarjeta-modal-pos" style="max-width:640px;max-height:92vh;display:flex;flex-direction:column;">
+        <div class="cabecera-modal-pos">
+          <div style="display:flex;align-items:center;gap:0.65rem;">
+            <div class="icono-item-pos" style="width:36px;height:36px;">
+              <i class="material-icons" aria-hidden="true">add_circle</i>
+            </div>
+            <div>
+              <h3 id="titulo-modal-desde-cero" style="margin:0;font-size:1.05rem;color:var(--text-primary);">Crear desde cero</h3>
+              <span style="font-size:0.78rem;color:var(--text-secondary);">Elige un ícono de la biblioteca completa y usa una categoría existente o crea una nueva</span>
+            </div>
+          </div>
+          <button type="button" class="boton-cerrar-modal" id="btn-cerrar-modal-desde-cero" title="Cerrar" aria-label="Cerrar">
+            <i class="material-icons" style="font-size:1.15rem;" aria-hidden="true">close</i>
+          </button>
+        </div>
+
+        <div class="cuerpo-modal-pos" style="overflow-y:auto;">
+          <!-- Biblioteca de íconos -->
+          <div class="grupo-input-pos" style="margin-bottom:0;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:0.6rem;flex-wrap:wrap;">
+              <label for="buscador-iconos-modal" style="margin:0;">
+                <i class="material-icons" aria-hidden="true">palette</i>
+                <span>Ícono del producto (todos los relevantes)</span>
+              </label>
+              <span class="badge-mono" id="contador-iconos-modal">0 iconos</span>
+            </div>
+            <input type="text" id="buscador-iconos-modal" class="input-pos" placeholder="Buscar ícono: chip, sensor, cable, batería, cámara…" style="margin-bottom:0.6rem;">
+            <div class="selector-iconos-grid" id="selector-iconos-grid" role="listbox" aria-label="Biblioteca de íconos"></div>
+            <p class="ana-estado-vacio" id="iconos-vacio-modal" hidden style="margin-top:0.6rem;">
+              <i class="material-icons" aria-hidden="true">search_off</i>
+              <p>Ningún ícono coincide con la búsqueda.</p>
+              <span>Prueba con otra palabra (ej. «power», «wifi», «sensor»).</span>
+            </p>
+            <span class="ayuda-campo-pos">
+              <i class="material-icons" aria-hidden="true">lock</i>
+              <span>La biblioteca completa está disponible únicamente para el rol <strong>Gerente</strong>.</span>
+            </span>
+          </div>
+
+          <!-- Categoría: usar existente o crear nueva -->
+          <div class="grupo-input-pos" style="margin-bottom:0;">
+            <label>
+              <i class="material-icons" aria-hidden="true">category</i>
+              <span>Categoría del producto</span>
+            </label>
+            <label class="check-permiso-pill" style="display:flex;margin-bottom:0.5rem;">
+              <input type="radio" name="modo-categoria-modal" id="radio-categoria-existente-modal" value="existente" checked>
+              <span style="margin-left:0.45rem;">Usar una categoría existente</span>
+            </label>
+            <select id="sel-categoria-modal" class="input-pos"></select>
+            <label class="check-permiso-pill" style="display:flex;margin:0.7rem 0 0.5rem;">
+              <input type="radio" name="modo-categoria-modal" id="radio-categoria-nueva-modal" value="nueva">
+              <span style="margin-left:0.45rem;">Crear una categoría nueva</span>
+            </label>
+            <input type="text" id="inp-categoria-modal" class="input-pos" placeholder="Ej. Robótica Educativa" maxlength="40" disabled>
+            <span class="ayuda-campo-pos">Las categorías base (plantillas) no se eliminan. Las que crees aparecerán en la lista de abajo y podrás borrarlas desde ahí.</span>
+          </div>
+
+          <!-- Categorías creadas (eliminables) -->
+          <div class="grupo-input-pos" style="margin-bottom:0;">
+            <label>
+              <i class="material-icons" aria-hidden="true">delete_sweep</i>
+              <span>Mis categorías creadas</span>
+            </label>
+            <div id="lista-categorias-personalizadas"></div>
+          </div>
+        </div>
+
+        <div class="pie-modal-pos">
+          <button type="button" class="btn-pos-secundario btn-pos-sm" id="btn-cancelar-desde-cero">Cancelar</button>
+          <button type="button" class="btn-pos-primario btn-pos-sm" id="btn-aplicar-desde-cero">
+            <i class="material-icons" style="font-size:1rem;" aria-hidden="true">check</i>
+            <span>Aplicar ícono y categoría</span>
+          </button>
+        </div>
+      </div>
     </div>
 
     <!-- OVERLAY / MODAL DE DESCUENTO EN FACTURACIÓN -->
