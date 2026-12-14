@@ -2766,14 +2766,17 @@ main[tabindex="-1"]:focus {
 /* Selector visual de íconos (solo Gerente) */
 .selector-iconos-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(58px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
   gap: 0.45rem;
 }
+#selector-iconos-grid { overflow-x: hidden; }
 .btn-icono-picker {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 0.2rem;
+  min-width: 0;
+  overflow: hidden;
   padding: 0.5rem 0.2rem 0.4rem;
   background: var(--bg-input);
   border: 1px solid var(--border-subtle);
@@ -2783,7 +2786,16 @@ main[tabindex="-1"]:focus {
   transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
 }
 .btn-icono-picker .material-icons { font-size: 1.45rem; }
-.btn-icono-picker .etiqueta-icono { font-size: 0.62rem; line-height: 1.15; text-align: center; }
+.btn-icono-picker .etiqueta-icono {
+  font-size: 0.62rem;
+  line-height: 1.15;
+  text-align: center;
+  display: block;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .btn-icono-picker:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
 .btn-icono-picker.seleccionado {
   border-color: var(--accent);
