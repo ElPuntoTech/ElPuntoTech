@@ -1249,6 +1249,8 @@
       if (nombreVista === 'analiticas' && typeof renderizarAnaliticas === 'function') {
         renderizarAnaliticas();
       }
+      document.documentElement.classList.toggle('vista-facturacion-activa', nombreVista === 'facturacion');
+      if (typeof sincronizarTicketMovil === 'function') sincronizarTicketMovil();
       document.querySelectorAll('.vista-workspace').forEach(function (sec) {
         sec.style.display = sec.dataset.vista === nombreVista ? 'block' : 'none';
       });
@@ -2737,6 +2739,62 @@
       }
     }
 
+    // Móvil: barra fija inferior con total + hoja inferior del ticket
+    function sincronizarTicketMovil() {
+      const panelTicket = document.getElementById('panel-ticket-factura');
+      const barraMovil = document.getElementById('barra-resumen-factura-movil');
+      const backdropMovil = document.getElementById('backdrop-ticket-movil');
+      const btnVerFactura = document.getElementById('btn-ver-factura-movil');
+      const textoTotalMovil = document.getElementById('resumen-movil-total');
+      const textoItemsMovil = document.getElementById('resumen-movil-items');
+      if (!panelTicket || !barraMovil) return;
+      const cfgTicket = typeof panelesOcultables !== 'undefined' ? panelesOcultables.ticket : null;
+      const vistaActiva = document.documentElement.classList.contains('vista-facturacion-activa');
+      const puedeVer = vistaActiva && cfgTicket && cfgTicket.permiso() && !cfgTicket.oculto;
+      barraMovil.classList.toggle('oculto', !puedeVer);
+      const abierto = panelTicket.classList.contains('abierto');
+      if (backdropMovil) backdropMovil.classList.toggle('oculto', !abierto || !puedeVer);
+      if (btnVerFactura) {
+        btnVerFactura.setAttribute('aria-expanded', String(abierto));
+        const spanBtnVer = btnVerFactura.querySelector('span');
+        if (spanBtnVer) spanBtnVer.textContent = abierto ? 'Cerrar factura' : 'Ver factura';
+      }
+      const totalMovil = obtenerTotalTicketActual();
+      const cantidadItems = carritoFactura.reduce(function (acc, i) { return acc + i.cantidad; }, 0);
+      if (textoTotalMovil) textoTotalMovil.textContent = formatoCOP(totalMovil);
+      if (textoItemsMovil) {
+        textoItemsMovil.textContent = cantidadItems === 0
+          ? 'Sin productos'
+          : cantidadItems + (cantidadItems === 1 ? ' ítem en la factura' : ' ítems en la factura');
+      }
+    }
+
+    const btnVerFacturaMovil = document.getElementById('btn-ver-factura-movil');
+    if (btnVerFacturaMovil) {
+      btnVerFacturaMovil.addEventListener('click', function () {
+        const panelTicketBtn = document.getElementById('panel-ticket-factura');
+        if (!panelTicketBtn) return;
+        panelTicketBtn.classList.toggle('abierto');
+        sincronizarTicketMovil();
+      });
+    }
+    const btnCerrarTicketMovil = document.getElementById('btn-cerrar-ticket-movil');
+    if (btnCerrarTicketMovil) {
+      btnCerrarTicketMovil.addEventListener('click', function () {
+        const panelTicketBtn = document.getElementById('panel-ticket-factura');
+        if (panelTicketBtn) panelTicketBtn.classList.remove('abierto');
+        sincronizarTicketMovil();
+      });
+    }
+    const backdropTicketMovil = document.getElementById('backdrop-ticket-movil');
+    if (backdropTicketMovil) {
+      backdropTicketMovil.addEventListener('click', function () {
+        const panelTicketBtn = document.getElementById('panel-ticket-factura');
+        if (panelTicketBtn) panelTicketBtn.classList.remove('abierto');
+        sincronizarTicketMovil();
+      });
+    }
+
     function renderizarTicketFactura() {
       const listaEl = document.getElementById('items-ticket-factura');
       const subEl = document.getElementById('factura-subtotal');
@@ -2883,6 +2941,7 @@
       }
 
       actualizarCambioEfectivo();
+      sincronizarTicketMovil();
     }
 
     const inpMontoRecibidoEfectivo = document.getElementById('input-monto-recibido');
@@ -4861,6 +4920,10 @@ function formatearMiles(num) {
           btnToggle.title = (cfg.oculto ? cfg.labelMostrar : cfg.labelOcultar) + ' (panel derecho)';
         }
       }
+      if (cfg === panelesOcultables.ticket) {
+        if (cfg.oculto) panel.classList.remove('abierto');
+        if (typeof sincronizarTicketMovil === 'function') sincronizarTicketMovil();
+      }
     }
 
     function sincronizarTodosPanelesOcultables() {
@@ -4894,7 +4957,13 @@ function formatearMiles(num) {
         const cfg = panelesOcultables[cfgBtn.clave];
         const vaOculto = !cfg.oculto;
         setPanelOcultable(cfg, vaOculto);
-        if (vaOculto) mostrarNotificacion(cfgBtn.mensaje, 'view_column');
+        if (vaOculto) {
+          mostrarNotificacion(cfgBtn.mensaje, 'view_column');
+        } else if (cfgBtn.clave === 'ticket' && window.matchMedia('(max-width: 1024px)').matches) {
+          const panelTicketToggle = document.getElementById('panel-ticket-factura');
+          if (panelTicketToggle) panelTicketToggle.classList.add('abierto');
+          if (typeof sincronizarTicketMovil === 'function') sincronizarTicketMovil();
+        }
       });
     });
     Object.keys(panelesOcultables).forEach(function (clavePanel) {
