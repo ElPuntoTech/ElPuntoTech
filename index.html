@@ -373,7 +373,13 @@
                   <span style="font-size:0.75rem;color:var(--text-secondary);display:block;">COMPROBANTE DE VENTA</span>
                   <strong class="celda-codigo" style="font-size:1.05rem;" id="numero-factura-actual">FAC-2026-0101</strong>
                 </div>
-                <span class="badge-mono">ACTIVA</span>
+                <div style="display:flex;align-items:center;gap:0.45rem;">
+                  <span class="badge-mono">ACTIVA</span>
+                  <button type="button" class="btn-pos-secundario btn-pos-sm btn-cerrar-ticket-movil" id="btn-cerrar-ticket-movil" aria-label="Cerrar factura">
+                    <i class="material-icons" style="font-size:1rem;" aria-hidden="true">close</i>
+                    <span>Cerrar</span>
+                  </button>
+                </div>
               </div>
 
               <div class="grupo-input-pos" style="margin-bottom:0;">
@@ -469,6 +475,19 @@
                 </button>
               </div>
             </div>
+          </div>
+
+          <!-- Móvil: la factura es una hoja inferior; esta barra siempre visible muestra el total -->
+          <div class="backdrop-ticket-movil oculto" id="backdrop-ticket-movil"></div>
+          <div class="barra-resumen-factura-movil" id="barra-resumen-factura-movil">
+            <div class="resumen-movil-info">
+              <strong class="celda-codigo" id="resumen-movil-total">$ 0</strong>
+              <span id="resumen-movil-items">Sin productos</span>
+            </div>
+            <button type="button" class="btn-pos-primario btn-pos-sm" id="btn-ver-factura-movil" aria-expanded="false">
+              <i class="material-icons" style="font-size:1rem;" aria-hidden="true">receipt_long</i>
+              <span>Ver factura</span>
+            </button>
           </div>
         </section>
 

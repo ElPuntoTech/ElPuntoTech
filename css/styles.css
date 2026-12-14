@@ -86,7 +86,9 @@ body {
 }
 
 .animar-vista {
-  animation: aparecerVista 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+  /* backwards (no both): al terminar no queda transform residual que rompa
+     los elementos fixed hijos (hoja del ticket / barra móvil en Facturación) */
+  animation: aparecerVista 0.3s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 /* =========================================================
@@ -1222,6 +1224,7 @@ html.dark .tarjeta-bienvenida-hero {
 .cambio-efectivo-linea.cambio-faltante { border-color: #ef4444; color: #dc2626; }
 .cambio-efectivo-linea.cambio-faltante strong { color: #dc2626; }
 .chips-monto-recibido { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.5rem; }
+.barra-resumen-factura-movil, .backdrop-ticket-movil, .btn-cerrar-ticket-movil { display: none; }
 
 .btn-mini-cant {
   width: 24px;
@@ -2919,6 +2922,49 @@ main[tabindex="-1"]:focus {
   .grid-opciones-pc { grid-template-columns: 1fr; }
   .contenido-workspace { padding: 1.25rem 1rem 2rem; }
   .topbar-pc { padding: 0 1rem; }
+  /* Facturación móvil: el ticket es una hoja inferior (bottom-sheet) */
+  #vista-facturacion { padding-bottom: 84px; }
+  .panel-ticket-factura {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1400;
+    max-height: 76vh;
+    overflow-y: auto;
+    border-radius: 16px 16px 0 0;
+    transform: translateY(105%);
+    transition: transform 0.25s ease;
+    box-shadow: 0 -12px 32px rgba(0, 0, 0, 0.4);
+  }
+  .panel-ticket-factura.abierto { transform: translateY(0); }
+  .btn-cerrar-ticket-movil { display: inline-flex; }
+  .backdrop-ticket-movil {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background-color: rgba(0, 0, 0, 0.45);
+    z-index: 1390;
+  }
+  .barra-resumen-factura-movil {
+    display: flex;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1350;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.6rem 0.9rem;
+    background: var(--bg-chrome);
+    border-top: 1px solid var(--border-strong);
+  }
+  .resumen-movil-info { display: flex; flex-direction: column; min-width: 0; }
+  .resumen-movil-info strong { font-size: 1.05rem; color: var(--accent); }
+  .resumen-movil-info span { font-size: 0.75rem; color: var(--text-secondary); }
+  html.vista-facturacion-activa .herramientas-accesibilidad { bottom: 5.4rem; }
+  html.vista-facturacion-activa .toast-flotante-pos { bottom: 5.4rem; }
   .tarjeta-modal-pos { width: 94vw; max-width: 94vw; }
 }
 
