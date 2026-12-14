@@ -2699,6 +2699,44 @@
       }
     }
 
+    // Cambio en vivo según el efectivo recibido (recibido − total)
+    function obtenerTotalTicketActual() {
+      const subtotalActual = carritoFactura.reduce(function (acc, i) {
+        return acc + i.precio * i.cantidad;
+      }, 0);
+      return calcularDescuentoFactura(subtotalActual, descuentoTipo, descuentoValor).total;
+    }
+
+    function actualizarCambioEfectivo() {
+      const selPagoCambio = document.getElementById('select-metodo-pago');
+      const inpRecibidoCambio = document.getElementById('input-monto-recibido');
+      const grupoRecibido = document.getElementById('grupo-monto-recibido');
+      const lineaCambio = document.getElementById('linea-cambio-efectivo');
+      const textoCambio = document.getElementById('texto-cambio-efectivo');
+      const valorCambio = document.getElementById('valor-cambio-efectivo');
+      if (!inpRecibidoCambio || !lineaCambio) return;
+      const esEfectivo = !selPagoCambio || selPagoCambio.value === 'efectivo';
+      if (grupoRecibido) grupoRecibido.classList.toggle('oculto', !esEfectivo);
+      if (!esEfectivo) {
+        lineaCambio.classList.add('oculto');
+        return;
+      }
+      const totalActual = obtenerTotalTicketActual();
+      const recibidoActual = Number(inpRecibidoCambio.value) || 0;
+      if (!recibidoActual || totalActual <= 0) {
+        lineaCambio.classList.add('oculto');
+        return;
+      }
+      lineaCambio.classList.remove('oculto');
+      const alcanza = recibidoActual >= totalActual;
+      lineaCambio.classList.toggle('cambio-ok', alcanza);
+      lineaCambio.classList.toggle('cambio-faltante', !alcanza);
+      if (textoCambio) textoCambio.textContent = alcanza ? 'Cambio a devolver:' : 'Falta para completar:';
+      if (valorCambio) {
+        valorCambio.textContent = formatoCOP(alcanza ? recibidoActual - totalActual : totalActual - recibidoActual);
+      }
+    }
+
     function renderizarTicketFactura() {
       const listaEl = document.getElementById('items-ticket-factura');
       const subEl = document.getElementById('factura-subtotal');
@@ -2843,7 +2881,30 @@
           spanBtn.textContent = descuentoValor > 0 ? 'Descuento (' + resDesc.etiqueta + ')' : 'Descuento';
         }
       }
+
+      actualizarCambioEfectivo();
     }
+
+    const inpMontoRecibidoEfectivo = document.getElementById('input-monto-recibido');
+    if (inpMontoRecibidoEfectivo) {
+      inpMontoRecibidoEfectivo.addEventListener('input', actualizarCambioEfectivo);
+    }
+    const selMetodoPagoEfectivo = document.getElementById('select-metodo-pago');
+    if (selMetodoPagoEfectivo) {
+      selMetodoPagoEfectivo.addEventListener('change', actualizarCambioEfectivo);
+    }
+    document.querySelectorAll('[data-monto-chip]').forEach(function (chipMonto) {
+      chipMonto.addEventListener('click', function () {
+        const inpMonto = document.getElementById('input-monto-recibido');
+        if (!inpMonto) return;
+        inpMonto.value = chipMonto.dataset.montoChip === 'exacto'
+          ? String(Math.round(obtenerTotalTicketActual()))
+          : chipMonto.dataset.montoChip;
+        actualizarCambioEfectivo();
+        inpMonto.focus();
+      });
+    });
+    actualizarCambioEfectivo();
 
     const inputBuscarPos = document.getElementById('buscador-productos-pos');
     if (inputBuscarPos) {
@@ -3835,6 +3896,18 @@ function formatearMiles(num) {
         const selPago = document.getElementById('select-metodo-pago');
         const inpRecibido = document.getElementById('input-monto-recibido');
         const selTipo = document.getElementById('select-tipo-impresion-factura');
+
+        // Efectivo digitado: debe alcanzar el total (el cambio se calcula en vivo)
+        const montoRecibidoPago = Number(inpRecibido ? inpRecibido.value : 0) || 0;
+        if (selPago && selPago.value === 'efectivo' && montoRecibidoPago > 0 && montoRecibidoPago < total) {
+          mostrarNotificacion(
+            'El efectivo recibido (' + formatoCOP(montoRecibidoPago) + ') no alcanza el total (' +
+              formatoCOP(total) + '). Faltan ' + formatoCOP(total - montoRecibidoPago) + '.',
+            'warning'
+          );
+          if (inpRecibido) inpRecibido.focus();
+          return;
+        }
 
         ultimaFacturaEmitida = {
           consecutivo: consecutivoFactura,

@@ -408,6 +408,17 @@
                   <span>Efectivo recibido ($ COP)</span>
                 </label>
                 <input type="number" id="input-monto-recibido" class="input-pos" min="0" step="500" placeholder="Ej. 70000 (opcional)">
+                <div class="cambio-efectivo-linea oculto" id="linea-cambio-efectivo" role="status" aria-live="polite">
+                  <span id="texto-cambio-efectivo">Cambio a devolver:</span>
+                  <strong class="celda-codigo" id="valor-cambio-efectivo">$ 0</strong>
+                </div>
+                <div class="chips-monto-recibido" id="chips-monto-recibido">
+                  <button type="button" class="btn-pos-secundario btn-pos-sm" data-monto-chip="exacto">Exacto</button>
+                  <button type="button" class="btn-pos-secundario btn-pos-sm" data-monto-chip="10000">$10.000</button>
+                  <button type="button" class="btn-pos-secundario btn-pos-sm" data-monto-chip="20000">$20.000</button>
+                  <button type="button" class="btn-pos-secundario btn-pos-sm" data-monto-chip="50000">$50.000</button>
+                  <button type="button" class="btn-pos-secundario btn-pos-sm" data-monto-chip="100000">$100.000</button>
+                </div>
               </div>
 
               <div class="caja-total-factura">
