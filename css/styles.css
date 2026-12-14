@@ -2463,3 +2463,170 @@ main[tabindex="-1"]:focus {
   padding: 0.42rem 0.6rem;
   text-transform: uppercase;
 }
+
+
+/* =========================================================
+   VISTA PREVIA E IMPRESIÓN DE FACTURA ELECTRÓNICA POS / DIAN
+   ========================================================= */
+
+.cuerpo-scroll-factura-imp {
+  overflow-y: auto;
+  align-items: center;
+  background-color: var(--bg-general);
+  max-height: calc(92vh - 135px);
+}
+
+.factura-imprimible-wrapper {
+  background-color: #ffffff;
+  color: #111827;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11.5px;
+  line-height: 1.42;
+  padding: 1rem 1.1rem;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+  margin: 0 auto;
+}
+
+.factura-imprimible-wrapper.formato-tirilla {
+  width: 100%;
+  max-width: 320px;
+}
+
+.factura-imprimible-wrapper.formato-documento {
+  width: 100%;
+  max-width: 600px;
+  padding: 1.5rem 1.75rem;
+  font-size: 12.5px;
+}
+
+.ticket-centro {
+  text-align: center;
+}
+
+.ticket-empresa-titulo {
+  font-size: 13.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  margin-bottom: 2px;
+}
+
+.ticket-sep-doble {
+  border-top: 2px dashed #111827;
+  margin: 7px 0;
+}
+
+.ticket-sep-simple {
+  border-top: 1px dashed #6b7280;
+  margin: 6px 0;
+}
+
+.ticket-tabla-items {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 7px;
+  font-size: 11px;
+}
+
+.ticket-tabla-items th {
+  text-align: left;
+  border-top: 1px dashed #111827;
+  border-bottom: 1px dashed #111827;
+  padding: 4px 2px;
+  font-weight: 700;
+}
+
+.ticket-tabla-items td {
+  padding: 3px 2px 1px;
+  vertical-align: top;
+}
+
+.ticket-tabla-items .ticket-num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.ticket-iva-sublinea {
+  font-size: 10px;
+  color: #4b5563;
+  padding-top: 0 !important;
+  padding-bottom: 4px !important;
+}
+
+.ticket-fila-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1.5px 0;
+}
+
+.ticket-fila-total.gran-total {
+  font-size: 13.5px;
+  font-weight: 700;
+  margin-top: 3px;
+  padding-top: 4px;
+  border-top: 1px solid #111827;
+}
+
+.ticket-cude-box {
+  word-break: break-all;
+  font-size: 10px;
+  background-color: #f3f4f6;
+  padding: 4px 6px;
+  border-radius: 4px;
+  margin: 3px 0 5px;
+}
+
+.ticket-qr-dian {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: 8px 0;
+}
+
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+
+  #modal-factura-impresion-overlay,
+  #area-impresion-factura,
+  #area-impresion-factura * {
+    visibility: visible !important;
+  }
+
+  #modal-factura-impresion-overlay {
+    position: static !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    display: block !important;
+  }
+
+  #modal-factura-impresion-overlay .tarjeta-modal-pos {
+    box-shadow: none !important;
+    border: none !important;
+    max-width: 100% !important;
+    max-height: none !important;
+  }
+
+  #modal-factura-impresion-overlay .cabecera-modal-pos,
+  #modal-factura-impresion-overlay .pie-modal-pos {
+    display: none !important;
+  }
+
+  #modal-factura-impresion-overlay .cuerpo-scroll-factura-imp {
+    overflow: visible !important;
+    max-height: none !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+  }
+
+  #area-impresion-factura {
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 !important;
+  }
+}

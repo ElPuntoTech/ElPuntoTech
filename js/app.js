@@ -2724,25 +2724,277 @@
       });
     }
 
+function formatearMiles(num) {
+      return Math.round(num).toLocaleString('es-CO');
+    }
+
+    function generarCudeSimulado(nroPos, total, nitEmpresa) {
+      const semilla = nroPos + '|' + total + '|' + nitEmpresa + '|' + Date.now();
+      let h1 = 0x811c9dc5;
+      let h2 = 0x1b873593;
+      for (let i = 0; i < semilla.length; i++) {
+        const c = semilla.charCodeAt(i);
+        h1 ^= c;
+        h1 = Math.imul(h1, 0x01000193);
+        h2 ^= c + i;
+        h2 = Math.imul(h2, 0x85ebca6b);
+      }
+      const hex = (n) => (n >>> 0).toString(16).padStart(8, '0');
+      return (hex(h1) + hex(h2) + hex(h1 ^ 0xa5a5a5a5) + hex(h2 ^ 0x5a5a5a5a) + hex(h1 + h2)).slice(0, 38);
+    }
+
+    function generarQrSvgDian(texto) {
+      const size = 21;
+      let hash = 2166136261;
+      for (let i = 0; i < texto.length; i++) {
+        hash ^= texto.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+      let rects = '';
+      const esFinder = (r, c) =>
+        (r < 7 && c < 7) || (r < 7 && c >= size - 7) || (r >= size - 7 && c < 7);
+
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          let pintar = false;
+          if (esFinder(r, c)) {
+            const lr = r >= size - 7 ? r - (size - 7) : r;
+            const lc = c >= size - 7 ? c - (size - 7) : c;
+            pintar = lr === 0 || lr === 6 || lc === 0 || lc === 6 || (lr >= 2 && lr <= 4 && lc >= 2 && lc <= 4);
+          } else {
+            const bit = ((hash >>> ((r * size + c) % 24)) ^ (r * 7 + c * 13)) & 1;
+            pintar = bit === 1;
+          }
+          if (pintar) {
+            rects += '<rect x="' + (c * 4) + '" y="' + (r * 4) + '" width="4" height="4" fill="#111827"/>';
+          }
+        }
+      }
+      return (
+        '<svg width="96" height="96" viewBox="0 0 ' + (size * 4) + ' ' + (size * 4) + '" role="img" aria-label="Código QR DIAN">' +
+        '<rect width="100%" height="100%" fill="#ffffff"/>' +
+        rects +
+        '</svg>'
+      );
+    }
+
+    function obtenerDatosClienteSeleccionado() {
+      const sel = document.getElementById('select-cliente-factura');
+      const val = sel ? sel.value : 'cf';
+      if (val === 'valletech') {
+        return { nombre: 'Ingeniería ValleTech S.A.S.', documento: '901.442.810-3' };
+      }
+      if (val === 'mejia') {
+        return { nombre: 'Carlos Andrés Mejía (Mayorista)', documento: '1.116.245.890' };
+      }
+      const encontrado = directorio.find(function (d) {
+        return String(d.id) === String(val);
+      });
+      if (encontrado) {
+        return {
+          nombre: encontrado.nombre,
+          documento: String(encontrado.documento || '').replace(/^(NIT|CC|C\.C\.)\s*/i, '') || '222222222222'
+        };
+      }
+      return { nombre: 'Consumidor Final', documento: '222222222222' };
+    }
+
+    function construirHTMLFacturaPOS(datos) {
+      const emp = identidadEmpresa;
+      const ahora = datos.fecha || new Date();
+      const pad2 = (n) => String(n).padStart(2, '0');
+      const fechaStr = pad2(ahora.getDate()) + '/' + pad2(ahora.getMonth() + 1) + '/' + ahora.getFullYear();
+      let horas = ahora.getHours();
+      const ampm = horas >= 12 ? 'PM' : 'AM';
+      const hora12 = horas % 12 || 12;
+      const hora12Str = pad2(hora12) + ':' + pad2(ahora.getMinutes()) + ':' + pad2(ahora.getSeconds()) + ' ' + ampm;
+      const hora24Str = pad2(ahora.getHours()) + ':' + pad2(ahora.getMinutes()) + ':' + pad2(Math.min(59, ahora.getSeconds() + 2));
+
+      const nroPos = 'POS-' + String(datos.consecutivo).padStart(7, '0');
+      const cajero = (sesionActual && sesionActual.nombre) ? sesionActual.nombre : 'Laura Gomez';
+      const cliente = datos.cliente;
+
+      let subtotalBaseTotal = 0;
+      let ivaTotal = 0;
+
+      const filasItems = datos.items.map(function (item) {
+        const totalLinea = item.precio * item.cantidad;
+        const baseLinea = Math.round(totalLinea / 1.19);
+        const ivaLinea = totalLinea - baseLinea;
+        subtotalBaseTotal += baseLinea;
+        ivaTotal += ivaLinea;
+
+        const descItem = item.nombre + (item.detalleVariante ? ' (' + item.detalleVariante + ')' : '');
+        return (
+          '<tr>' +
+            '<td>' + item.cantidad.toFixed(2) + '</td>' +
+            '<td>' + escaparHTML(descItem) + '</td>' +
+            '<td class="ticket-num">' + formatearMiles(item.precio) + '</td>' +
+            '<td class="ticket-num">' + formatearMiles(totalLinea) + '</td>' +
+          '</tr>' +
+          '<tr>' +
+            '<td></td>' +
+            '<td colspan="3" class="ticket-iva-sublinea">IVA (19%): ' + formatearMiles(ivaLinea) + '</td>' +
+          '</tr>'
+        );
+      }).join('');
+
+      const descMonto = datos.descuentoMonto || 0;
+      const totalPagar = Math.max(0, (subtotalBaseTotal + ivaTotal) - descMonto);
+      const baseDespuesDesc = Math.round(totalPagar / 1.19);
+      const ivaDespuesDesc = totalPagar - baseDespuesDesc;
+
+      const metodoTexto =
+        datos.metodoPago === 'transferencia'
+          ? 'Transferencia / Nequi'
+          : datos.metodoPago === 'tarjeta'
+          ? 'Tarjeta Débito / Crédito'
+          : 'Efectivo';
+
+      const recibido = datos.montoRecibido && datos.montoRecibido >= totalPagar ? datos.montoRecibido : totalPagar;
+      const cambio = datos.metodoPago === 'efectivo' ? Math.max(0, recibido - totalPagar) : 0;
+      const cude = generarCudeSimulado(nroPos, totalPagar, emp.nit);
+
+      return (
+        '<div class="ticket-sep-doble"></div>' +
+        '<div class="ticket-centro">' +
+          '<div class="ticket-empresa-titulo">' + escaparHTML(emp.razonSocial || emp.nombreMarca) + '</div>' +
+          '<div>NIT: ' + escaparHTML(emp.nit || '901.234.567-8') + '</div>' +
+          '<div>' + escaparHTML(emp.direccion || '') + '</div>' +
+          '<div>Tel: ' + escaparHTML(emp.telefono || '(602) 226 4510 - Tel/WhatsApp') + '</div>' +
+          '<div>' + escaparHTML(emp.regimen || 'Responsable de IVA - Reg. Común') + '</div>' +
+        '</div>' +
+        '<div class="ticket-sep-doble"></div>' +
+        '<div class="ticket-centro"><strong>DOCUMENTO EQUIVALENTE ELECTRONICO</strong><br>TIQUETE DE MAQUINA REGISTRADORA POS</div>' +
+        '<div style="margin-top:4px;">' +
+          '<div><strong>Nro. POS:</strong> ' + nroPos + '</div>' +
+          '<div><strong>Fecha y hora:</strong> ' + fechaStr + '  ' + hora12Str + '</div>' +
+          '<div><strong>Caja:</strong> ' + escaparHTML(emp.cajaNumero || '01') + ' | <strong>Cajero:</strong> ' + escaparHTML(cajero) + '</div>' +
+          '<div><strong>Res. DIAN Nro:</strong> ' + escaparHTML(emp.resolucionDian || '18764000011223') + '</div>' +
+          '<div><strong>Fecha Res.:</strong> ' + escaparHTML(emp.fechaResolucion || '15/01/2026 | Vigencia: 12 meses') + '</div>' +
+          '<div><strong>Rango autoriz.:</strong> ' + escaparHTML(emp.rangoAutorizado || 'POS-0000001 al POS-0050000') + '</div>' +
+        '</div>' +
+        '<div class="ticket-sep-simple"></div>' +
+        '<div>' +
+          '<div><strong>Adquiriente:</strong> ' + escaparHTML(cliente.nombre) + '</div>' +
+          '<div><strong>NIT / C.C.:</strong> ' + escaparHTML(cliente.documento) + '</div>' +
+        '</div>' +
+        '<table class="ticket-tabla-items">' +
+          '<thead>' +
+            '<tr>' +
+              '<th>CANT</th>' +
+              '<th>DESCRIPCION</th>' +
+              '<th class="ticket-num">V.UNIT</th>' +
+              '<th class="ticket-num">TOTAL</th>' +
+            '</tr>' +
+          '</thead>' +
+          '<tbody>' + filasItems + '</tbody>' +
+        '</table>' +
+        '<div class="ticket-sep-simple"></div>' +
+        '<div class="ticket-fila-total"><span>SUBTOTAL:</span><span>' + formatearMiles(baseDespuesDesc) + '</span></div>' +
+        '<div class="ticket-fila-total"><span>DESCUENTO:</span><span>' + formatearMiles(descMonto) + '</span></div>' +
+        '<div class="ticket-fila-total"><span>IVA 19%:</span><span>' + formatearMiles(ivaDespuesDesc) + '</span></div>' +
+        '<div class="ticket-fila-total gran-total"><span>TOTAL A PAGAR:</span><span>$' + formatearMiles(totalPagar) + '</span></div>' +
+        '<div class="ticket-sep-doble"></div>' +
+        '<div><strong>MEDIO DE PAGO:</strong></div>' +
+        '<div class="ticket-fila-total"><span>' + metodoTexto + '</span><span>$' + formatearMiles(recibido) + '</span></div>' +
+        (datos.metodoPago === 'efectivo'
+          ? '<div class="ticket-fila-total"><span>Cambio:</span><span>$' + formatearMiles(cambio) + '</span></div>'
+          : '') +
+        '<div class="ticket-sep-doble"></div>' +
+        '<div><strong>CUDE / Validacion:</strong></div>' +
+        '<div class="ticket-cude-box">' + cude + '</div>' +
+        '<div><strong>Fecha/Hora Validacion:</strong> ' + fechaStr + ' ' + hora24Str + '</div>' +
+        '<div class="ticket-qr-dian">' +
+          generarQrSvgDian('https://catalogo-vpfe.dian.gov.co/document/searchqr?documentkey=' + cude) +
+          '<span style="font-size:10px;margin-top:3px;">[ CODIGO QR DIAN ]</span>' +
+        '</div>' +
+        '<div style="font-size:10.5px;">' +
+          '<div>Software: Sistema POS ' + escaparHTML(emp.nombreMarca || 'ElPuntoTech') + ' v3.2</div>' +
+          '<div>Proveedor Tec.: ' + escaparHTML(emp.razonSocial || 'ElPuntoTech Colombia S.A.S.') + '</div>' +
+          '<div>NIT Prov.: ' + escaparHTML(emp.nit || '901.234.567-8') + '</div>' +
+        '</div>' +
+        '<div class="ticket-sep-simple"></div>' +
+        '<div class="ticket-centro">Gracias por su compra. Vuelva pronto!</div>' +
+        '<div class="ticket-sep-doble"></div>'
+      );
+    }
+
+    const modalFacturaImp = document.getElementById('modal-factura-impresion-overlay');
+    const areaImpresionFactura = document.getElementById('area-impresion-factura');
+    let ultimaFacturaEmitida = null;
+
+    function abrirVistaPreviaFactura(datosFactura, tipoFormato) {
+      if (!modalFacturaImp || !areaImpresionFactura) return;
+      const formato = tipoFormato === 'documento' ? 'formato-documento' : 'formato-tirilla';
+      areaImpresionFactura.className = 'factura-imprimible-wrapper ' + formato;
+      areaImpresionFactura.innerHTML = construirHTMLFacturaPOS(datosFactura);
+      modalFacturaImp.classList.remove('oculto');
+    }
+
+    document.getElementById('btn-cerrar-modal-factura-imp')?.addEventListener('click', function () {
+      modalFacturaImp.classList.add('oculto');
+    });
+    document.getElementById('btn-cerrar-factura-imp-sec')?.addEventListener('click', function () {
+      modalFacturaImp.classList.add('oculto');
+    });
+    document.getElementById('btn-alternar-formato-imp')?.addEventListener('click', function () {
+      if (!areaImpresionFactura) return;
+      areaImpresionFactura.classList.toggle('formato-tirilla');
+      areaImpresionFactura.classList.toggle('formato-documento');
+    });
+    document.getElementById('btn-ejecutar-impresion-real')?.addEventListener('click', function () {
+      window.print();
+    });
+
+    if (modalFacturaImp) {
+      modalFacturaImp.addEventListener('click', function (e) {
+        if (e.target === modalFacturaImp) {
+          modalFacturaImp.classList.add('oculto');
+        }
+      });
+    }
+
     const btnImprimir = document.getElementById('btn-imprimir-ticket');
     if (btnImprimir) {
       btnImprimir.addEventListener('click', function () {
-        if (carritoFactura.length === 0) {
-          mostrarNotificacion('Agrega al menos un producto para previsualizar impresión', 'info');
-          return;
-        }
         const selTipo = document.getElementById('select-tipo-impresion-factura');
         const tipo = selTipo ? selTipo.value : 'tirilla';
+
+        if (carritoFactura.length === 0 && !ultimaFacturaEmitida) {
+          mostrarNotificacion('Agrega al menos un producto para previsualizar la factura', 'info');
+          return;
+        }
+
+        let datosPreview = ultimaFacturaEmitida;
+        if (carritoFactura.length > 0) {
+          const subtotal = carritoFactura.reduce(function (acc, i) {
+            return acc + i.precio * i.cantidad;
+          }, 0);
+          const descObj = calcularDescuentoFactura(subtotal, descuentoTipo, descuentoValor);
+          const selPago = document.getElementById('select-metodo-pago');
+          const inpRecibido = document.getElementById('input-monto-recibido');
+          datosPreview = {
+            consecutivo: consecutivoFactura,
+            fecha: new Date(),
+            cliente: obtenerDatosClienteSeleccionado(),
+            items: JSON.parse(JSON.stringify(carritoFactura)),
+            descuentoMonto: descObj.monto,
+            metodoPago: selPago ? selPago.value : 'efectivo',
+            montoRecibido: Number(inpRecibido ? inpRecibido.value : 0) || 0
+          };
+        }
+
         const impId = estadoImpresoras.asignacion[tipo];
         const impObj = obtenerImpresoraPorId(impId);
         const etiquetaTipo = tipo === 'tirilla' ? 'Tirilla POS' : 'Factura Estándar';
         const destinoTexto = impObj ? impObj.nombre : 'Diálogo del sistema operativo';
 
+        abrirVistaPreviaFactura(datosPreview, tipo);
         mostrarNotificacion(
-          'Imprimiendo (' + etiquetaTipo + ') en: ' + destinoTexto,
+          'Vista previa (' + etiquetaTipo + ') · Destino: ' + destinoTexto,
           'print'
         );
-        window.print();
       });
     }
 
@@ -2756,7 +3008,21 @@
         const subtotal = carritoFactura.reduce(function (acc, i) {
           return acc + i.precio * i.cantidad;
         }, 0);
-        const total = calcularDescuentoFactura(subtotal, descuentoTipo, descuentoValor).total;
+        const descObj = calcularDescuentoFactura(subtotal, descuentoTipo, descuentoValor);
+        const total = descObj.total;
+        const selPago = document.getElementById('select-metodo-pago');
+        const inpRecibido = document.getElementById('input-monto-recibido');
+        const selTipo = document.getElementById('select-tipo-impresion-factura');
+
+        ultimaFacturaEmitida = {
+          consecutivo: consecutivoFactura,
+          fecha: new Date(),
+          cliente: obtenerDatosClienteSeleccionado(),
+          items: JSON.parse(JSON.stringify(carritoFactura)),
+          descuentoMonto: descObj.monto,
+          metodoPago: selPago ? selPago.value : 'efectivo',
+          montoRecibido: Number(inpRecibido ? inpRecibido.value : 0) || 0
+        };
 
         carritoFactura.forEach(function (item) {
           const p = productos.find(function (prod) {
@@ -2787,6 +3053,7 @@
         descuentoTipo = 'porcentaje';
         descuentoValor = 0;
         descuentoMotivo = '';
+        if (inpRecibido) inpRecibido.value = '';
 
         const mVentas = document.getElementById('metrica-ventas-hoy');
         const mFacturas = document.getElementById('metrica-facturas-hoy');
@@ -2796,6 +3063,9 @@
         renderizarProductosFacturacion(inputBuscarPos ? inputBuscarPos.value : '');
         renderizarCatalogo(inputBuscarCat ? inputBuscarCat.value : '');
         renderizarTicketFactura();
+
+        // Abre automáticamente la factura formal emitida lista para imprimir o guardar PDF
+        abrirVistaPreviaFactura(ultimaFacturaEmitida, selTipo ? selTipo.value : 'tirilla');
         mostrarNotificacion('¡Factura emitida con éxito por ' + formatoCOP(total) + '!', 'receipt_long');
       });
     }
