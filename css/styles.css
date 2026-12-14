@@ -2871,3 +2871,102 @@ main[tabindex="-1"]:focus {
   margin-bottom: 0.45rem;
 }
 .fila-categoria-custom .conteo-cat { font-size: 0.76rem; color: var(--text-secondary); }
+
+/* ===== Responsive (teléfono / tablet) ===== */
+@media (max-width: 1024px) {
+  html, body { min-width: 0; }
+  .contenedor-login-grid { grid-template-columns: 1fr; max-width: 580px; }
+  .grid-facturacion-pc, .grid-directorio-pc, .grid-catalogo-pc { grid-template-columns: 1fr; }
+  .grid-accesos-rapidos-pc { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid-opciones-pc { grid-template-columns: 1fr; }
+  .contenido-workspace { padding: 1.25rem 1rem 2rem; }
+  .topbar-pc { padding: 0 1rem; }
+  .tarjeta-modal-pos { width: 94vw; max-width: 94vw; }
+}
+
+@media (max-width: 860px) {
+  body { overflow-x: hidden; }
+  .layout-app-pc { flex-direction: column; min-width: 0; }
+  .area-derecha-app, .contenido-workspace { min-width: 0; }
+  .nav-lateral { scrollbar-width: none; }
+  .nav-lateral::-webkit-scrollbar { display: none; }
+  .barra-lateral {
+    position: sticky;
+    top: 0;
+    bottom: auto;
+    width: 100%;
+    height: auto;
+    flex-direction: row;
+    align-items: center;
+    overflow: visible;
+    border-right: none;
+    border-bottom: 1px solid var(--border-strong);
+    z-index: 1200;
+  }
+  html.sidebar-colapsado .barra-lateral { width: 100%; }
+  .area-derecha-app { margin-left: 0 !important; min-height: 0; }
+  .cabecera-sidebar { border-bottom: none; padding: 0.45rem 0.5rem; flex: 0 0 auto; }
+  .contenedor-toggle-sidebar { display: none; }
+  .nav-lateral {
+    flex: 1 1 auto;
+    min-width: 0;
+    flex-direction: row;
+    align-items: center;
+    overflow-x: auto;
+    padding: 0.4rem 0.35rem;
+    gap: 0.35rem;
+  }
+  .grupo-etiqueta-sidebar { display: none; }
+  .item-nav-lateral { width: auto; flex: 0 0 auto; white-space: nowrap; min-height: 44px; }
+  html.sidebar-colapsado .item-nav-lateral span { display: inline; }
+  html.sidebar-colapsado .info-marca-sidebar { display: flex; }
+  .bloque-desplegable-lateral { flex: 0 0 auto; position: relative; }
+  .boton-acordeon-lateral { width: auto; white-space: nowrap; min-height: 44px; }
+  .submenu-lateral {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    z-index: 1300;
+    min-width: 252px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    padding: 0.5rem;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  }
+  html.sidebar-colapsado .enlace-sub-lateral span { display: inline; }
+  .pie-sidebar { flex: 0 0 auto; padding: 0.4rem; border-top: none; margin-top: 0; display: flex; flex-direction: row; align-items: center; gap: 0.35rem; }
+  .fila-producto-pos { flex-wrap: wrap; }
+  .fila-producto-pos .datos-producto-pos { flex: 1 1 160px; min-width: 0; }
+  .boton-salir-sidebar { width: auto; white-space: nowrap; min-height: 44px; padding: 0 0.7rem; }
+  .topbar-pc { height: auto; min-height: var(--topbar-height); flex-wrap: wrap; padding: 0.5rem 0.75rem; gap: 0.35rem 0.6rem; }
+  .contenido-workspace { padding: 1rem 0.75rem 2rem; }
+  .grid-dos-columnas { grid-template-columns: 1fr; }
+  .panel-pos-caja, .tarjeta-seccion, .tarjeta-tabla-demo { overflow-x: auto; }
+  .vista-workspace table.tabla-pos { min-width: 540px; }
+  .tarjeta-tabla-demo table.tabla-pos { min-width: 540px; }
+  .input-pos { font-size: 16px; }
+  .btn-pos-sm { min-height: 40px; }
+  .tarjeta-modal-pos { width: 100%; max-width: 100%; }
+  .overlay-modal-pos { padding: 0.6rem; }
+  .tarjeta-preview-catalogo { flex-direction: column; align-items: flex-start; }
+  .tarjeta-bienvenida-hero { grid-template-columns: 1fr; padding: 1.5rem 1.25rem; gap: 1.25rem; }
+  .tarjeta-bienvenida-hero > * { min-width: 0; }
+  .panel-visual-bienvenida { width: 100%; }
+  .titulo-bienvenida-sistema { font-size: 2rem; }
+  .barra-acciones-bienvenida { display: flex; flex-wrap: wrap; }
+  .barra-superior-directorio { flex-wrap: wrap; }
+  .lado-der-preview-catalogo { width: 100%; flex-direction: row; justify-content: space-between; align-items: center; }
+  .tabs-tipo-directorio { flex-wrap: wrap; }
+  .tarjeta-login-box { padding: 1.25rem; }
+}
+
+@media (max-width: 640px) {
+  .subtitulo-marca-sidebar { display: none; }
+  .boton-salir-sidebar span { display: none; }
+  .grid-accesos-rapidos-pc { grid-template-columns: 1fr 1fr; gap: 0.7rem; }
+  .titulo-bienvenida-sistema { font-size: 1.65rem; }
+  .chip-usuario-topbar { max-width: 100%; }
+  #topbar-usuario-nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 130px; }
+  .barra-login-superior { padding: 0.7rem 1rem; }
+}

@@ -4,7 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ElPuntoTech | Sistema POS y Gestión Comercial</title>
+  <meta name="description" content="Sistema POS y de gestión comercial para negocios de productos electrónicos: facturación, inventario, analíticas y control de caja.">
+  <meta name="theme-color" content="#0B1120">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="ElPuntoTech">
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="img/logo-elpuntotech.svg">
+  <link rel="apple-touch-icon" href="img/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;1,600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
@@ -209,7 +217,11 @@
       </nav>
 
       <div class="pie-sidebar">
-        <button type="button" class="boton-salir-sidebar" id="btn-cerrar-sesion">
+        <button type="button" class="boton-salir-sidebar oculto" id="btn-instalar-app" title="Instalar ElPuntoTech como aplicación en este dispositivo" aria-label="Instalar ElPuntoTech como aplicación">
+          <i class="material-icons" aria-hidden="true">install_mobile</i>
+          <span>Instalar app</span>
+        </button>
+        <button type="button" class="boton-salir-sidebar" id="btn-cerrar-sesion" aria-label="Cerrar sesión">
           <i class="material-icons" aria-hidden="true">logout</i>
           <span>Cerrar sesión</span>
         </button>
@@ -340,6 +352,15 @@
               <div class="barra-busqueda-pos">
                 <label class="texto-solo-lector" for="buscador-productos-pos">Buscar productos por nombre, código SKU o categoría</label>
                 <input type="text" id="buscador-productos-pos" class="input-pos" placeholder="Buscar por nombre, SKU o categoría (ej. ESP32, Multímetro)...">
+              </div>
+              <div class="grupo-input-pos" style="margin-bottom:0.85rem;">
+                <label for="filtro-categoria-pos">
+                  <i class="material-icons" aria-hidden="true">category</i>
+                  <span>Filtrar por categoría</span>
+                </label>
+                <select id="filtro-categoria-pos" class="input-pos">
+                  <option value="">Todas las categorías</option>
+                </select>
               </div>
 
               <div class="lista-productos-facturacion" id="lista-productos-pos"></div>
@@ -491,6 +512,10 @@
                     <h2 style="margin:0.2rem 0 0;font-size:1.35rem;">Inventario de Productos</h2>
                   </div>
                   <div style="display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;">
+                    <label class="texto-solo-lector" for="filtro-categoria-catalogo">Filtrar inventario por categoría</label>
+                    <select id="filtro-categoria-catalogo" class="input-pos" style="width:190px;">
+                      <option value="">Todas las categorías</option>
+                    </select>
                     <label class="texto-solo-lector" for="buscador-catalogo-pc">Buscar productos de inventario por código SKU, nombre o categoría</label>
                     <input type="text" id="buscador-catalogo-pc" class="input-pos" style="width:230px;" placeholder="Buscar SKU, nombre o categoría...">
                     <button type="button" class="btn-pos-secundario btn-pos-sm" id="btn-toggle-panel-form-catalogo" title="Ocultar o mostrar el panel de creación/edición" aria-expanded="true">
@@ -813,6 +838,15 @@
               </label>
               <select id="ana-producto" class="input-pos">
                 <option value="">Todos los productos</option>
+              </select>
+            </div>
+            <div class="grupo-input-pos" style="margin-bottom:0;">
+              <label for="ana-categoria">
+                <i class="material-icons" aria-hidden="true">category</i>
+                <span>Categoría</span>
+              </label>
+              <select id="ana-categoria" class="input-pos">
+                <option value="">Todas las categorías</option>
               </select>
             </div>
             <div class="grupo-input-pos" style="margin-bottom:0;">

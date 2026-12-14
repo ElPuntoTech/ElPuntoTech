@@ -30,6 +30,8 @@ La aplicación permite recorrer los principales flujos de un POS mediante datos 
 - **Panel y opciones:** navegación por las vistas del POS, indicadores de demostración y paneles de configuración visuales.
 - **Páginas informativas:** contexto del proyecto, misión y visión, objetivos, identidad de marca, avances y documentación, accesibilidad y contacto.
 - **Tema y accesibilidad:** modos claro/oscuro y un botón flotante de accesibilidad y ayuda con opciones de presentación y orientación para el teclado.
+- **Filtros por categoría:** Inventario, Facturación, Directorio (por tipo) y Analíticas permiten filtrar por categoría además de la búsqueda de texto.
+- **Responsive y PWA instalable:** en teléfono/tablet el menú lateral se convierte en barra superior deslizable y las vistas se apilan en una columna (la sección de escritorio sigue intacta). La app es una PWA (`manifest.webmanifest` + `sw.js`): en Chrome puede **instalarse** desde el botón *Instalar app* del menú lateral (o menú ⋮ → Instalar aplicación) y funciona sin conexión gracias al service worker, que cachea el app shell. Para publicar una actualización basta subir los archivos nuevos (y subir la versión del caché en `sw.js` si cambia el shell).
 
 ## Probar la aplicación
 

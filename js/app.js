@@ -131,6 +131,39 @@
   document.addEventListener('DOMContentLoaded', function () {
     iniciarTema();
 
+    // --- PWA: service worker (solo http/https) + prompt de instalación ---
+    if ('serviceWorker' in navigator && window.location.protocol.indexOf('http') === 0) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('sw.js').catch(function () {});
+      });
+    }
+    let instalacionAppDiferida = null;
+    const btnInstalarApp = document.getElementById('btn-instalar-app');
+    const esStandalone =
+      window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    window.addEventListener('beforeinstallprompt', function (evento) {
+      evento.preventDefault();
+      instalacionAppDiferida = evento;
+      if (btnInstalarApp && !esStandalone) btnInstalarApp.classList.remove('oculto');
+    });
+    window.addEventListener('appinstalled', function () {
+      instalacionAppDiferida = null;
+      if (btnInstalarApp) btnInstalarApp.classList.add('oculto');
+      mostrarNotificacion('ElPuntoTech instalada en este dispositivo', 'install_mobile');
+    });
+    if (btnInstalarApp) {
+      btnInstalarApp.addEventListener('click', async function () {
+        if (!instalacionAppDiferida) {
+          mostrarNotificacion('En Chrome: menú ⋮ → «Instalar aplicación» para instalar ElPuntoTech.', 'info');
+          return;
+        }
+        instalacionAppDiferida.prompt();
+        try { await instalacionAppDiferida.userChoice; } catch (e) {}
+        instalacionAppDiferida = null;
+        btnInstalarApp.classList.add('oculto');
+      });
+    }
+
     function iniciarAyudasAccesibilidad() {
       const raices = document.documentElement;
       const mains = Array.from(document.querySelectorAll('main'));
@@ -2476,7 +2509,10 @@
       const contenedor = document.getElementById('lista-productos-pos');
       if (!contenedor) return;
       const q = (filtro || '').trim().toLowerCase();
+      const selFiltroCatPos = document.getElementById('filtro-categoria-pos');
+      const categoriaFiltroPos = selFiltroCatPos ? selFiltroCatPos.value : '';
       const filtrados = productos.filter(function (p) {
+        if (categoriaFiltroPos && p.categoria !== categoriaFiltroPos) return false;
         const camposProducto = [p.nombre, p.id, p.categoria, p.tipoComponente || '']
           .join(' ')
           .toLowerCase();
@@ -2640,6 +2676,7 @@
           productoId: prod.id,
           varianteId: variante ? variante.id : null,
           nombre: prod.nombre,
+          categoria: prod.categoria,
           detalleVariante: variante
             ? obtenerEtiquetaVariante(variante, prod.tipoComponente)
             : '',
@@ -2811,6 +2848,12 @@
     if (inputBuscarPos) {
       inputBuscarPos.addEventListener('input', function () {
         renderizarProductosFacturacion(inputBuscarPos.value);
+      });
+    }
+    const selFiltroCategoriaPos = document.getElementById('filtro-categoria-pos');
+    if (selFiltroCategoriaPos) {
+      selFiltroCategoriaPos.addEventListener('change', function () {
+        renderizarProductosFacturacion(inputBuscarPos ? inputBuscarPos.value : '');
       });
     }
 
@@ -3320,23 +3363,31 @@ function formatearMiles(num) {
       return new Date(0);
     }
 
-    function lineasDeFactura(factura, productoId) {
+    function categoriaDeItem(item) {
+      if (item.categoria) return item.categoria;
+      const prodItem = productos.find(function (p) { return p.id === (item.productoId || item.id); });
+      return prodItem ? prodItem.categoria : '';
+    }
+
+    function lineasDeFactura(factura, productoId, categoria) {
       return (factura.items || []).filter(function (i) {
-        return !productoId || (i.productoId || i.id) === productoId;
+        if (productoId && (i.productoId || i.id) !== productoId) return false;
+        if (categoria && categoriaDeItem(i) !== categoria) return false;
+        return true;
       });
     }
 
-    function totalLineas(factura, productoId) {
-      if (!productoId) return factura.total || 0;
-      return lineasDeFactura(factura, productoId).reduce(function (acc, i) {
+    function totalLineas(factura, productoId, categoria) {
+      if (!productoId && !categoria) return factura.total || 0;
+      return lineasDeFactura(factura, productoId, categoria).reduce(function (acc, i) {
         return acc + i.precio * i.cantidad;
       }, 0);
     }
 
-    function obtenerTopProductos(facturasEmitidas, productoId) {
+    function obtenerTopProductos(facturasEmitidas, productoId, categoria) {
       const mapa = {};
       facturasEmitidas.forEach(function (f) {
-        lineasDeFactura(f, productoId).forEach(function (item) {
+        lineasDeFactura(f, productoId, categoria).forEach(function (item) {
           const pid = item.productoId || item.id;
           if (!mapa[pid]) {
             const prodActual = productos.find(function (p) { return p.id === pid; });
@@ -3408,18 +3459,21 @@ function formatearMiles(num) {
       const contenedorVista = document.getElementById('vista-analiticas');
       if (!contenedorVista) return;
       poblarSelectProductosAnaliticas();
+      poblarFiltrosCategoria();
 
       const rangoEl = document.getElementById('ana-rango');
       const productoEl = document.getElementById('ana-producto');
       const buscarEl = document.getElementById('ana-buscar-factura');
       const rango = rangoEl ? rangoEl.value : '7d';
       const productoId = productoEl ? productoEl.value : '';
+      const categoriaEl = document.getElementById('ana-categoria');
+      const categoriaAna = categoriaEl ? categoriaEl.value : '';
       const busqueda = buscarEl ? buscarEl.value.trim().toLowerCase() : '';
       const inicio = inicioSegunRango(rango);
 
       let filtradas = facturasRegistradas.filter(function (f) {
         if (new Date(f.fechaISO) < inicio) return false;
-        if (productoId && !lineasDeFactura(f, productoId).length) return false;
+        if ((productoId || categoriaAna) && !lineasDeFactura(f, productoId, categoriaAna).length) return false;
         if (busqueda) {
           const texto = (f.id + ' ' + (f.cliente ? f.cliente.nombre : '') + ' ' + (f.cliente ? f.cliente.documento : '')).toLowerCase();
           if (!texto.includes(busqueda)) return false;
@@ -3432,9 +3486,9 @@ function formatearMiles(num) {
       const emitidas = filtradas.filter(function (f) { return f.estado !== 'anulada'; });
 
       // KPIs
-      const totalVentas = emitidas.reduce(function (acc, f) { return acc + totalLineas(f, productoId); }, 0);
+      const totalVentas = emitidas.reduce(function (acc, f) { return acc + totalLineas(f, productoId, categoriaAna); }, 0);
       const unidades = emitidas.reduce(function (acc, f) {
-        return acc + lineasDeFactura(f, productoId).reduce(function (a2, i) { return a2 + i.cantidad; }, 0);
+        return acc + lineasDeFactura(f, productoId, categoriaAna).reduce(function (a2, i) { return a2 + i.cantidad; }, 0);
       }, 0);
       const kVentas = document.getElementById('ana-kpi-ventas');
       const kFacturas = document.getElementById('ana-kpi-facturas');
@@ -3456,7 +3510,7 @@ function formatearMiles(num) {
           buckets.push({
             etiqueta: h % 6 === 0 ? String(h).padStart(2, '0') + ':00' : '',
             valor: emitidas.filter(function (f) { return new Date(f.fechaISO).getHours() === h; })
-              .reduce(function (acc, f) { return acc + totalLineas(f, productoId); }, 0)
+              .reduce(function (acc, f) { return acc + totalLineas(f, productoId, categoriaAna); }, 0)
           });
         }
         if (tituloGrafica) tituloGrafica.textContent = 'Ventas por hora (hoy)';
@@ -3476,7 +3530,7 @@ function formatearMiles(num) {
           });
           buckets.push({
             etiqueta: String(dia.getDate()).padStart(2, '0') + '/' + String(dia.getMonth() + 1).padStart(2, '0'),
-            valor: delDia.reduce(function (acc, f) { return acc + totalLineas(f, productoId); }, 0)
+            valor: delDia.reduce(function (acc, f) { return acc + totalLineas(f, productoId, categoriaAna); }, 0)
           });
         }
         if (tituloGrafica) tituloGrafica.textContent = rango === 'todo' ? 'Ventas por día (últimos 14 días)' : 'Ventas por día';
@@ -3504,7 +3558,7 @@ function formatearMiles(num) {
       const totalesPago = { efectivo: 0, transferencia: 0, tarjeta: 0 };
       emitidas.forEach(function (f) {
         const metodo = totalesPago[f.metodoPago] !== undefined ? f.metodoPago : 'efectivo';
-        totalesPago[metodo] += totalLineas(f, productoId);
+        totalesPago[metodo] += totalLineas(f, productoId, categoriaAna);
       });
       const totalPagos = totalesPago.efectivo + totalesPago.transferencia + totalesPago.tarjeta;
       const donut = document.getElementById('ana-donut');
@@ -3539,7 +3593,7 @@ function formatearMiles(num) {
       }
 
       // Ranking más vendidos
-      const top = obtenerTopProductos(emitidas, productoId);
+      const top = obtenerTopProductos(emitidas, productoId, categoriaAna);
       const contTop = document.getElementById('ana-top-productos');
       const vacioTop = document.getElementById('ana-top-vacio');
       const maxUnidades = top.length ? top[0].unidades : 0;
@@ -3617,7 +3671,7 @@ function formatearMiles(num) {
     }
 
     // Filtros + refresco manual
-    ['ana-rango', 'ana-producto'].forEach(function (id) {
+    ['ana-rango', 'ana-producto', 'ana-categoria'].forEach(function (id) {
       const el = document.getElementById(id);
       if (el) el.addEventListener('change', renderizarAnaliticas);
     });
@@ -3871,6 +3925,30 @@ function formatearMiles(num) {
         opt.dataset.categoriaCustom = '1';
         if (optCrear) sel.insertBefore(opt, optCrear);
         else sel.appendChild(opt);
+      });
+      poblarFiltrosCategoria();
+    }
+
+    // Filtros por categoría en Inventario, Facturación y Analíticas (mismas opciones del formulario)
+    function poblarFiltrosCategoria() {
+      const selFormCat = document.getElementById('prod-categoria');
+      if (!selFormCat) return;
+      const valores = Array.from(selFormCat.options)
+        .filter(function (o) { return o.value !== '__crear_categoria__'; })
+        .map(function (o) { return o.value; });
+      productos.forEach(function (p) {
+        if (p.categoria && !valores.includes(p.categoria)) valores.push(p.categoria);
+      });
+      ['filtro-categoria-catalogo', 'filtro-categoria-pos', 'ana-categoria'].forEach(function (idSel) {
+        const sel = document.getElementById(idSel);
+        if (!sel) return;
+        const previo = sel.value;
+        sel.innerHTML =
+          '<option value="">Todas las categorías</option>' +
+          valores.map(function (v) {
+            return '<option value="' + escaparHTML(v) + '">' + escaparHTML(v) + '</option>';
+          }).join('');
+        sel.value = valores.includes(previo) ? previo : '';
       });
     }
 
@@ -4258,7 +4336,10 @@ function formatearMiles(num) {
       const tbody = document.getElementById('tabla-productos-catalogo');
       if (!tbody) return;
       const q = (filtro || '').toLowerCase();
+      const selFiltroCat = document.getElementById('filtro-categoria-catalogo');
+      const categoriaFiltro = selFiltroCat ? selFiltroCat.value : '';
       const lista = productos.filter(function (p) {
+        if (categoriaFiltro && p.categoria !== categoriaFiltro) return false;
         return (
           p.nombre.toLowerCase().includes(q) ||
           p.categoria.toLowerCase().includes(q) ||
@@ -4279,7 +4360,7 @@ function formatearMiles(num) {
 
       if (lista.length === 0) {
         tbody.innerHTML =
-          '<tr><td colspan="6" style="text-align:center;padding:1.75rem;color:var(--text-secondary);">No se encontraron productos que coincidan con la búsqueda.</td></tr>';
+          '<tr><td colspan="6" style="text-align:center;padding:1.75rem;color:var(--text-secondary);">No se encontraron productos con la búsqueda y/o categoría seleccionada. Prueba con «Todas las categorías».</td></tr>';
         return;
       }
 
@@ -4399,6 +4480,12 @@ function formatearMiles(num) {
     if (inputBuscarCat) {
       inputBuscarCat.addEventListener('input', function () {
         renderizarCatalogo(inputBuscarCat.value);
+      });
+    }
+    const selFiltroCategoriaCatalogo = document.getElementById('filtro-categoria-catalogo');
+    if (selFiltroCategoriaCatalogo) {
+      selFiltroCategoriaCatalogo.addEventListener('change', function () {
+        renderizarCatalogo(inputBuscarCat ? inputBuscarCat.value : '');
       });
     }
 
