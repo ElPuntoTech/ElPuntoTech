@@ -52,6 +52,80 @@
       if (toast.parentNode) toast.remove();
     }, 3200);
   }
+  function confirmarAccionPOS(opciones) {
+    return new Promise(function (resolve) {
+      const anterior = document.getElementById('modal-confirmacion-pos');
+      if (anterior) anterior.remove();
+
+      const titulo = (opciones && opciones.titulo) || 'Confirmar eliminación';
+      const mensaje = (opciones && opciones.mensaje) || '¿Estás seguro de que deseas eliminar este registro?';
+      const detalle = (opciones && opciones.detalle) || 'Esta acción no se puede deshacer.';
+      const textoConfirmar = (opciones && opciones.textoConfirmar) || 'Sí, eliminar';
+
+      const overlay = document.createElement('div');
+      overlay.id = 'modal-confirmacion-pos';
+      overlay.className = 'overlay-modal-pos';
+      overlay.setAttribute('role', 'dialog');
+      overlay.setAttribute('aria-modal', 'true');
+      overlay.setAttribute('aria-labelledby', 'titulo-modal-confirmar');
+
+      overlay.innerHTML =
+        '<div class="tarjeta-modal-pos" style="max-width:430px;">' +
+          '<div class="cabecera-modal-pos">' +
+            '<div style="display:flex;align-items:center;gap:0.65rem;">' +
+              '<div class="icono-item-pos" style="width:36px;height:36px;color:#ef4444;">' +
+                '<i class="material-icons" aria-hidden="true">warning</i>' +
+              '</div>' +
+              '<div>' +
+                '<h3 id="titulo-modal-confirmar" style="margin:0;font-size:1.05rem;color:var(--text-primary);">' + titulo + '</h3>' +
+                '<span style="font-size:0.78rem;color:var(--text-secondary);">Confirmación requerida</span>' +
+              '</div>' +
+            '</div>' +
+            '<button type="button" class="boton-cerrar-modal" data-confirm-cancel title="Cerrar" aria-label="Cerrar">' +
+              '<i class="material-icons" style="font-size:1.15rem;" aria-hidden="true">close</i>' +
+            '</button>' +
+          '</div>' +
+          '<div class="cuerpo-modal-pos">' +
+            '<p style="margin:0;font-size:0.95rem;color:var(--text-primary);line-height:1.5;">' + mensaje + '</p>' +
+            '<p style="margin:0;font-size:0.83rem;color:var(--text-secondary);">' + detalle + '</p>' +
+            '<div class="pie-modal-pos" style="margin:0.5rem -1.4rem -1.35rem;justify-content:flex-end;gap:0.5rem;">' +
+              '<button type="button" class="btn-pos-secundario btn-pos-sm" data-confirm-cancel>Cancelar</button>' +
+              '<button type="button" class="btn-pos-primario btn-pos-sm" data-confirm-ok style="background:#ef4444;border-color:#ef4444;color:#ffffff;">' +
+                '<i class="material-icons" style="font-size:1rem;" aria-hidden="true">delete</i>' +
+                '<span>' + textoConfirmar + '</span>' +
+              '</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+
+      function cerrar(resultado) {
+        document.removeEventListener('keydown', onKeyDown);
+        if (overlay.parentNode) overlay.remove();
+        resolve(resultado);
+      }
+
+      function onKeyDown(e) {
+        if (e.key === 'Escape') cerrar(false);
+      }
+
+      overlay.addEventListener('click', function (e) {
+        if (e.target === overlay) cerrar(false);
+      });
+
+      overlay.querySelectorAll('[data-confirm-cancel]').forEach(function (btn) {
+        btn.addEventListener('click', function () { cerrar(false); });
+      });
+
+      const btnOk = overlay.querySelector('[data-confirm-ok]');
+      if (btnOk) {
+        btnOk.addEventListener('click', function () { cerrar(true); });
+      }
+
+      document.addEventListener('keydown', onKeyDown);
+      document.body.appendChild(overlay);
+      if (btnOk) btnOk.focus();
+    });
+  }
   window.mostrarNotificacionPOS = mostrarNotificacion;
 
   document.addEventListener('DOMContentLoaded', function () {
@@ -445,29 +519,225 @@
     const appPC = document.getElementById('app-pc');
     if (!pantallaLogin || !appPC) return;
 
-    const CUENTAS_DEMO = {
-      'caja.mostrador01': {
+    const STORAGE_KEY_ROLES = 'elpuntotech_roles_v1';
+    const STORAGE_KEY_COLABORADORES = 'elpuntotech_colaboradores_v1';
+    const STORAGE_KEY_TURNOS = 'elpuntotech_turnos_v1';
+
+    const ROLES_DEFAULT = [
+      {
+        id: 'rol-caja',
+        nombre: 'Empleado de Caja',
+        descripcion: 'Operación de mostrador, ventas y consulta de catálogo.',
+        sistema: true,
+        permisos: {
+          facturacion: true,
+          inventario: false,
+          directorio: true,
+          reportes: false,
+          personal: false
+        }
+      },
+      {
+        id: 'rol-admin',
+        nombre: 'Administrador',
+        descripcion: 'Gestión completa de inventario, proveedores y personal.',
+        sistema: true,
+        permisos: {
+          facturacion: true,
+          inventario: true,
+          directorio: true,
+          reportes: false,
+          personal: true
+        }
+      },
+      {
+        id: 'rol-gerente',
+        nombre: 'Gerente',
+        descripcion: 'Control total del sistema, DIAN, reportes y auditoría.',
+        sistema: true,
+        permisos: {
+          facturacion: true,
+          inventario: true,
+          directorio: true,
+          reportes: true,
+          personal: true
+        }
+      }
+    ];
+
+    const COLABORADORES_DEFAULT = [
+      {
+        id: 'col-1',
         usuario: 'caja.mostrador01',
         clave: '1234',
         nombre: 'Mostrador 01',
-        rol: 'Empleado de Caja',
-        permisos: 'Facturación · Catálogo · Clientes'
+        documento: 'CC 1.116.201.410',
+        cargo: 'Cajero de Mostrador',
+        rolId: 'rol-caja',
+        estado: 'activo'
       },
-      'admin.elpuntotech': {
+      {
+        id: 'col-2',
         usuario: 'admin.elpuntotech',
         clave: '1234',
         nombre: 'Admin Sistema',
-        rol: 'Administrador',
-        permisos: 'Inventario · Roles · Proveedores · Caja'
+        documento: 'CC 1.116.318.902',
+        cargo: 'Administrador POS',
+        rolId: 'rol-admin',
+        estado: 'activo'
       },
-      'gerencia.general': {
+      {
+        id: 'col-3',
         usuario: 'gerencia.general',
         clave: '1234',
         nombre: 'Gerencia General',
-        rol: 'Gerente',
-        permisos: 'Reportes · DIAN · Control Total'
+        documento: 'CC 94.328.115',
+        cargo: 'Gerente General',
+        rolId: 'rol-gerente',
+        estado: 'activo'
       }
-    };
+    ];
+
+    function leerStorageArray(clave, fallback) {
+      try {
+        const raw = localStorage.getItem(clave);
+        const parsed = raw ? JSON.parse(raw) : null;
+        return Array.isArray(parsed) && parsed.length ? parsed : fallback.slice();
+      } catch (e) {
+        return fallback.slice();
+      }
+    }
+
+    let rolesSistema = leerStorageArray(STORAGE_KEY_ROLES, ROLES_DEFAULT);
+    let colaboradoresSistema = leerStorageArray(STORAGE_KEY_COLABORADORES, COLABORADORES_DEFAULT);
+    let estadoTurnos = (function () {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_TURNOS);
+        return raw ? JSON.parse(raw) : { turnoActivo: null, historial: [] };
+      } catch (e) {
+        return { turnoActivo: null, historial: [] };
+      }
+    })();
+
+    function guardarRolesYColaboradores() {
+      try {
+        localStorage.setItem(STORAGE_KEY_ROLES, JSON.stringify(rolesSistema));
+        localStorage.setItem(STORAGE_KEY_COLABORADORES, JSON.stringify(colaboradoresSistema));
+      } catch (e) {}
+    }
+
+    function guardarEstadoTurnos() {
+      try {
+        localStorage.setItem(STORAGE_KEY_TURNOS, JSON.stringify(estadoTurnos));
+      } catch (e) {}
+    }
+
+    function obtenerRolPorId(rolId) {
+      return (
+        rolesSistema.find(function (r) {
+          return r.id === rolId;
+        }) || rolesSistema[0]
+      );
+    }
+
+    function resumirPermisosTexto(permisos) {
+      const partes = [];
+      if (permisos.facturacion) partes.push('Facturación');
+      if (permisos.inventario) partes.push('Inventario');
+      if (permisos.directorio) partes.push('Directorio');
+      if (permisos.reportes) partes.push('DIAN/Reportes');
+      if (permisos.personal) partes.push('Roles/Turnos');
+      return partes.length ? partes.join(' · ') : 'Solo consulta';
+    }
+
+    function construirMapaCuentasActivas() {
+      const mapa = {};
+      colaboradoresSistema.forEach(function (col) {
+        if (col.estado !== 'activo') return;
+        const rolObj = obtenerRolPorId(col.rolId);
+        mapa[col.usuario.toLowerCase()] = {
+          id: col.id,
+          usuario: col.usuario,
+          clave: col.clave,
+          nombre: col.nombre,
+          documento: col.documento,
+          cargo: col.cargo,
+          rolId: rolObj.id,
+          rol: rolObj.nombre,
+          permisosObj: rolObj.permisos,
+          permisos: resumirPermisosTexto(rolObj.permisos)
+        };
+      });
+      return mapa;
+    }
+
+    function renderizarTablaLoginDemo() {
+      const tbodyLogin = document.querySelector('.tarjeta-tabla-demo tbody');
+      const badgeRolesLogin = document.querySelector('.cabecera-tabla-demo .badge-mono');
+      if (!tbodyLogin) return;
+
+      const activos = colaboradoresSistema.filter(function (c) {
+        return c.estado === 'activo';
+      });
+      if (badgeRolesLogin) {
+        badgeRolesLogin.textContent = activos.length + ' CUENTAS ACTIVAS';
+      }
+
+      tbodyLogin.innerHTML = activos
+        .map(function (col) {
+          const rolObj = obtenerRolPorId(col.rolId);
+          return (
+            '<tr>' +
+            '<td><strong style="color:var(--text-primary);">' +
+            escaparHTML(rolObj.nombre) +
+            '</strong><span style="display:block;font-size:0.76rem;color:var(--text-secondary);">' +
+            escaparHTML(col.nombre) +
+            '</span></td>' +
+            '<td class="celda-codigo">' +
+            escaparHTML(col.usuario) +
+            '</td>' +
+            '<td class="celda-codigo">' +
+            escaparHTML(col.clave) +
+            '</td>' +
+            '<td>' +
+            escaparHTML(resumirPermisosTexto(rolObj.permisos)) +
+            '</td>' +
+            '<td><div class="acciones-celda-demo">' +
+            '<button type="button" class="btn-pos-secundario btn-pos-sm" data-demo-rellenar="' +
+            escaparHTML(col.usuario) +
+            '">Rellenar</button>' +
+            '<button type="button" class="btn-pos-primario btn-pos-sm" data-demo-entrar="' +
+            escaparHTML(col.usuario) +
+            '">Entrar</button>' +
+            '</div></td>' +
+            '</tr>'
+          );
+        })
+        .join('');
+
+      tbodyLogin.querySelectorAll('[data-demo-rellenar]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const cuentas = construirMapaCuentasActivas();
+          const cuenta = cuentas[btn.dataset.demoRellenar.toLowerCase()];
+          if (!cuenta) return;
+          document.getElementById('login-usuario').value = cuenta.usuario;
+          document.getElementById('login-clave').value = cuenta.clave;
+          const alerta = document.getElementById('alerta-login-error');
+          if (alerta) alerta.classList.remove('visible');
+          mostrarNotificacion('Credenciales cargadas: ' + cuenta.rol, 'person');
+        });
+      });
+
+      tbodyLogin.querySelectorAll('[data-demo-entrar]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const cuentas = construirMapaCuentasActivas();
+          const cuenta = cuentas[btn.dataset.demoEntrar.toLowerCase()];
+          if (!cuenta) return;
+          entrarAlSistema(cuenta);
+          mostrarNotificacion('Bienvenido (' + cuenta.rol + ')', 'verified_user');
+        });
+      });
+    }
 
     const PRODUCTOS_INICIALES = [
       {
@@ -707,6 +977,1099 @@
       }
     });
 
+    // IDENTIDAD DE EMPRESA (.tech EDITABLE), PERFIL Y CROPPER CIRCULAR
+
+    const STORAGE_KEY_IDENTIDAD = 'elpuntotech_identidad_v1';
+    const STORAGE_KEY_PERFILES = 'elpuntotech_perfiles_v1';
+    const LOGO_DEFAULT_URL = 'img/logo-elpuntotech.svg';
+
+    const IDENTIDAD_DEFAULT = {
+      nombreMarca: 'ElPuntoTech',
+      slogan: 'Control preciso y tecnología inteligente para tu punto de venta.',
+      logoDataUrl: '',
+      razonSocial: 'ElPuntoTech Electrónica S.A.S.',
+      nit: '901.845.320-1',
+      direccion: 'Calle 26 # 24-18, Tuluá, Valle del Cauca',
+      impresora: 'Térmica POS-80mm USB (Mostrador 01)'
+    };
+
+    function leerLocalJSON(clave, fallback) {
+      try {
+        const raw = localStorage.getItem(clave);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function guardarLocalJSON(clave, valor) {
+      try {
+        localStorage.setItem(clave, JSON.stringify(valor));
+        return true;
+      } catch (e) {
+        mostrarNotificacion(
+          'Almacenamiento lleno en navegador. Exporta tu respaldo JSON o usa una imagen más ligera.',
+          'warning'
+        );
+        return false;
+      }
+    }
+
+    let identidadEmpresa = Object.assign(
+      {},
+      IDENTIDAD_DEFAULT,
+      leerLocalJSON(STORAGE_KEY_IDENTIDAD, {})
+    );
+    let perfilesUsuarios = leerLocalJSON(STORAGE_KEY_PERFILES, {});
+    let sesionActual = null;
+
+    function obtenerIniciales(nombre) {
+      const partes = String(nombre || 'US').trim().split(/\s+/);
+      if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();
+      return (partes[0][0] + partes[1][0]).toUpperCase();
+    }
+
+    function obtenerPerfilEfectivo(cuenta) {
+      if (!cuenta) return null;
+      const custom = perfilesUsuarios[cuenta.usuario] || {};
+      return Object.assign({}, cuenta, {
+        nombre: custom.nombre || cuenta.nombre,
+        avatarDataUrl: custom.avatarDataUrl || '',
+        avatarOriginalDataUrl: custom.avatarOriginalDataUrl || ''
+      });
+    }
+
+    function aplicarIdentidadEmpresaEnUI() {
+      const nombre = identidadEmpresa.nombreMarca || IDENTIDAD_DEFAULT.nombreMarca;
+      const slogan = identidadEmpresa.slogan || IDENTIDAD_DEFAULT.slogan;
+      const logoSrc = identidadEmpresa.logoDataUrl || LOGO_DEFAULT_URL;
+
+      document.title = nombre + ' | Sistema POS y Gestión Comercial';
+
+      document
+        .querySelectorAll('.titulo-login-sistema, .titulo-marca-sidebar, .titulo-bienvenida-sistema')
+        .forEach(function (el) {
+          el.textContent = nombre;
+        });
+
+      const marcaLoginTop = document.querySelector('.marca-login-top span');
+      if (marcaLoginTop) marcaLoginTop.textContent = nombre;
+
+      const rutaTopbar = document.querySelector('.ruta-topbar');
+      if (rutaTopbar && rutaTopbar.firstChild) {
+        const nodoTexto = Array.from(rutaTopbar.childNodes).find(function (n) {
+          return n.nodeType === 3 && n.textContent.trim().length > 0;
+        });
+        if (nodoTexto) nodoTexto.textContent = ' ' + nombre + ' / ';
+      }
+
+      document
+        .querySelectorAll('.cabecera-logo-login img, .logo-sidebar, .panel-visual-bienvenida img, .marca-login-top img')
+        .forEach(function (img) {
+          img.src = logoSrc;
+          img.alt = 'Logo ' + nombre;
+          if (identidadEmpresa.logoDataUrl) {
+            img.style.borderRadius = '50%';
+            img.style.objectFit = 'cover';
+          } else {
+            img.style.borderRadius = '';
+            img.style.objectFit = 'contain';
+          }
+        });
+
+      const sloganHero = document.querySelector('.slogan-bienvenida-sistema');
+      if (sloganHero) sloganHero.textContent = '"' + slogan + '"';
+
+      const pieWorkspace = document.querySelector('.pie-workspace div');
+      if (pieWorkspace) {
+        pieWorkspace.innerHTML =
+          '<strong>' + escaparHTML(nombre) + '</strong> · Plataforma POS · "' + escaparHTML(slogan) + '"';
+      }
+
+      const prevLogo = document.getElementById('preview-logo-empresa');
+      if (prevLogo) prevLogo.src = logoSrc;
+
+      const inpMarca = document.getElementById('cfg-nombre-marca');
+      const inpSlogan = document.getElementById('cfg-slogan-marca');
+      const inpRazon = document.getElementById('cfg-razon');
+      const inpNit = document.getElementById('cfg-nit');
+      const inpDir = document.getElementById('cfg-dir');
+      const selImp = document.getElementById('cfg-impresora');
+      if (inpMarca) inpMarca.value = identidadEmpresa.nombreMarca;
+      if (inpSlogan) inpSlogan.value = identidadEmpresa.slogan;
+      if (inpRazon) inpRazon.value = identidadEmpresa.razonSocial;
+      if (inpNit) inpNit.value = identidadEmpresa.nit;
+      if (inpDir) inpDir.value = identidadEmpresa.direccion;
+      if (selImp && identidadEmpresa.impresora) selImp.value = identidadEmpresa.impresora;
+    }
+
+    // GESTIÓN DE IMPRESORAS CONECTADAS Y SELECCIÓN POR TIPO
+    const STORAGE_KEY_IMPRESORAS = 'elpuntotech_impresoras_v1';
+
+    const IMPRESORAS_STATE_DEFAULT = {
+      disponibles: [
+        { id: 'imp-pos-80', nombre: 'Térmica POS-80mm USB (Mostrador 01)', conexion: 'Manual / SO' },
+        { id: 'imp-sistema-pdf', nombre: 'Impresora del Sistema / Guardar como PDF', conexion: 'Navegador' }
+      ],
+      asignacion: {
+        tirilla: 'imp-pos-80',
+        documento: 'imp-sistema-pdf'
+      },
+      puenteUrl: 'http://localhost:9100/printers'
+    };
+
+    let estadoImpresoras = (function () {
+      const guardado = leerLocalJSON(STORAGE_KEY_IMPRESORAS, null);
+      if (!guardado || !Array.isArray(guardado.disponibles) || !guardado.disponibles.length) {
+        return JSON.parse(JSON.stringify(IMPRESORAS_STATE_DEFAULT));
+      }
+      return {
+        disponibles: guardado.disponibles,
+        asignacion: Object.assign({}, IMPRESORAS_STATE_DEFAULT.asignacion, guardado.asignacion || {}),
+        puenteUrl: guardado.puenteUrl || IMPRESORAS_STATE_DEFAULT.puenteUrl
+      };
+    })();
+
+    function guardarEstadoImpresoras() {
+      guardarLocalJSON(STORAGE_KEY_IMPRESORAS, estadoImpresoras);
+    }
+
+    function obtenerImpresoraPorId(id) {
+      return estadoImpresoras.disponibles.find(function (imp) {
+        return imp.id === id;
+      }) || null;
+    }
+
+    function actualizarBannerImpresoras(mensaje, tipo) {
+      const banner = document.getElementById('banner-estado-impresoras');
+      const texto = document.getElementById('texto-estado-impresoras');
+      if (!banner || !texto) return;
+      texto.textContent = mensaje;
+      banner.classList.remove('estado-ok', 'estado-alerta');
+      if (tipo === 'ok') banner.classList.add('estado-ok');
+      if (tipo === 'alerta') banner.classList.add('estado-alerta');
+    }
+
+    function renderizarGestorImpresoras() {
+      const selTirilla = document.getElementById('cfg-impresora-tirilla');
+      const selDocumento = document.getElementById('cfg-impresora-documento');
+      const listaEl = document.getElementById('lista-impresoras-registradas');
+      const selFact = document.getElementById('select-tipo-impresion-factura');
+      const metricaImp = document.getElementById('metrica-estado-impresora');
+
+      const opcionesHTML =
+        '<option value="">-- Sin asignar (usar diálogo del navegador) --</option>' +
+        estadoImpresoras.disponibles
+          .map(function (imp) {
+            return (
+              '<option value="' +
+              escaparHTML(imp.id) +
+              '">' +
+              escaparHTML(imp.nombre) +
+              ' (' +
+              escaparHTML(imp.conexion) +
+              ')</option>'
+            );
+          })
+          .join('');
+
+      if (selTirilla) {
+        selTirilla.innerHTML = opcionesHTML;
+        selTirilla.value = estadoImpresoras.asignacion.tirilla || '';
+      }
+      if (selDocumento) {
+        selDocumento.innerHTML = opcionesHTML;
+        selDocumento.value = estadoImpresoras.asignacion.documento || '';
+      }
+
+      const impTirilla = obtenerImpresoraPorId(estadoImpresoras.asignacion.tirilla);
+      const impDocumento = obtenerImpresoraPorId(estadoImpresoras.asignacion.documento);
+
+      if (selFact) {
+        const valorPrev = selFact.value || 'tirilla';
+        selFact.innerHTML =
+          '<option value="tirilla">Tirilla POS · ' +
+          escaparHTML(impTirilla ? impTirilla.nombre : 'Diálogo del sistema') +
+          '</option>' +
+          '<option value="documento">Factura Carta/A4 · ' +
+          escaparHTML(impDocumento ? impDocumento.nombre : 'Diálogo del sistema') +
+          '</option>';
+        selFact.value = valorPrev;
+      }
+
+      if (metricaImp) {
+        metricaImp.textContent = impTirilla ? impTirilla.nombre.slice(0, 22) : 'Diálogo Sistema';
+      }
+
+      if (listaEl) {
+        listaEl.innerHTML = estadoImpresoras.disponibles
+          .map(function (imp) {
+            const esTirilla = estadoImpresoras.asignacion.tirilla === imp.id;
+            const esDoc = estadoImpresoras.asignacion.documento === imp.id;
+            return (
+              '<div class="item-impresora-row">' +
+              '<div style="min-width:0;flex:1;">' +
+              '<strong style="display:block;font-size:0.86rem;color:var(--text-primary);">' +
+              escaparHTML(imp.nombre) +
+              '</strong>' +
+              '<span style="font-size:0.75rem;color:var(--text-secondary);">Conexión: ' +
+              escaparHTML(imp.conexion) +
+              (esTirilla ? ' · <strong style="color:var(--accent);">Asignada a Tirilla</strong>' : '') +
+              (esDoc ? ' · <strong style="color:var(--accent);">Asignada a Factura</strong>' : '') +
+              '</span>' +
+              '</div>' +
+              '<div style="display:flex;gap:0.35rem;flex-wrap:wrap;">' +
+              '<button type="button" class="' +
+              (esTirilla ? 'btn-pos-primario' : 'btn-pos-secundario') +
+              ' btn-pos-sm" data-asignar-imp="tirilla" data-imp-id="' +
+              escaparHTML(imp.id) +
+              '" title="Asignar como impresora de tirilla">Tirilla</button>' +
+              '<button type="button" class="' +
+              (esDoc ? 'btn-pos-primario' : 'btn-pos-secundario') +
+              ' btn-pos-sm" data-asignar-imp="documento" data-imp-id="' +
+              escaparHTML(imp.id) +
+              '" title="Asignar como impresora de factura estándar">Factura</button>' +
+              '<button type="button" class="btn-pos-secundario btn-pos-sm" style="color:#ef4444;" data-quitar-imp="' +
+              escaparHTML(imp.id) +
+              '" title="Quitar impresora"><i class="material-icons" style="font-size:0.95rem;">delete</i></button>' +
+              '</div>' +
+              '</div>'
+            );
+          })
+          .join('');
+
+        listaEl.querySelectorAll('[data-asignar-imp]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const tipo = btn.dataset.asignarImp;
+            const id = btn.dataset.impId;
+            estadoImpresoras.asignacion[tipo] = estadoImpresoras.asignacion[tipo] === id ? '' : id;
+            guardarEstadoImpresoras();
+            renderizarGestorImpresoras();
+            mostrarNotificacion(
+              'Asignación de ' + (tipo === 'tirilla' ? 'Tirilla POS' : 'Factura Estándar') + ' actualizada',
+              'print'
+            );
+          });
+        });
+
+        listaEl.querySelectorAll('[data-quitar-imp]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const id = btn.dataset.quitarImp;
+            if (estadoImpresoras.disponibles.length <= 1) {
+              mostrarNotificacion('Debe haber al menos una impresora o salida disponible', 'warning');
+              return;
+            }
+            estadoImpresoras.disponibles = estadoImpresoras.disponibles.filter(function (i) {
+              return i.id !== id;
+            });
+            if (estadoImpresoras.asignacion.tirilla === id) estadoImpresoras.asignacion.tirilla = '';
+            if (estadoImpresoras.asignacion.documento === id) estadoImpresoras.asignacion.documento = '';
+            guardarEstadoImpresoras();
+            renderizarGestorImpresoras();
+            mostrarNotificacion('Impresora removida del listado', 'delete');
+          });
+        });
+      }
+    }
+
+    const selCfgTirilla = document.getElementById('cfg-impresora-tirilla');
+    const selCfgDoc = document.getElementById('cfg-impresora-documento');
+    if (selCfgTirilla) {
+      selCfgTirilla.addEventListener('change', function () {
+        estadoImpresoras.asignacion.tirilla = selCfgTirilla.value;
+        guardarEstadoImpresoras();
+        renderizarGestorImpresoras();
+      });
+    }
+    if (selCfgDoc) {
+      selCfgDoc.addEventListener('change', function () {
+        estadoImpresoras.asignacion.documento = selCfgDoc.value;
+        guardarEstadoImpresoras();
+        renderizarGestorImpresoras();
+      });
+    }
+
+    const btnAgregarImpManual = document.getElementById('btn-agregar-impresora-manual');
+    if (btnAgregarImpManual) {
+      btnAgregarImpManual.addEventListener('click', function () {
+        const inpNombre = document.getElementById('input-nueva-impresora-nombre');
+        const selCon = document.getElementById('select-nueva-impresora-conexion');
+        const nombre = inpNombre ? inpNombre.value.trim() : '';
+        if (nombre.length < 3) {
+          mostrarNotificacion('Ingresa el nombre de la impresora (mínimo 3 caracteres)', 'warning');
+          return;
+        }
+        estadoImpresoras.disponibles.push({
+          id: 'imp-' + Date.now(),
+          nombre: nombre,
+          conexion: selCon ? selCon.value : 'Manual / SO'
+        });
+        if (inpNombre) inpNombre.value = '';
+        guardarEstadoImpresoras();
+        renderizarGestorImpresoras();
+        mostrarNotificacion('Impresora "' + nombre + '" agregada', 'add_circle');
+      });
+    }
+
+    // 1) Detección vía puente local (si existe un servicio local en localhost:9100)
+    const btnDetectarImpresoras = document.getElementById('btn-detectar-impresoras');
+    if (btnDetectarImpresoras) {
+      btnDetectarImpresoras.addEventListener('click', async function () {
+        actualizarBannerImpresoras('Consultando puente local de impresión en ' + estadoImpresoras.puenteUrl + '...', '');
+        try {
+          const ctrl = new AbortController();
+          const timer = setTimeout(function () { ctrl.abort(); }, 2200);
+          const resp = await fetch(estadoImpresoras.puenteUrl, { signal: ctrl.signal });
+          clearTimeout(timer);
+          if (!resp.ok) throw new Error('Respuesta no válida');
+          const data = await resp.json();
+          const detectadas = Array.isArray(data) ? data : data.printers || [];
+          if (!detectadas.length) {
+            actualizarBannerImpresoras(
+              'Puente local conectado, pero no reportó impresoras instaladas. Puedes agregarlas manualmente.',
+              'alerta'
+            );
+            return;
+          }
+          detectadas.forEach(function (item, idx) {
+            const nombreImp = typeof item === 'string' ? item : item.name || item.nombre;
+            if (!nombreImp) return;
+            const yaExiste = estadoImpresoras.disponibles.some(function (e) {
+              return e.nombre.toLowerCase() === nombreImp.toLowerCase();
+            });
+            if (!yaExiste) {
+              estadoImpresoras.disponibles.push({
+                id: 'imp-puente-' + Date.now() + '-' + idx,
+                nombre: nombreImp,
+                conexion: 'Puente Local SO'
+              });
+            }
+          });
+          guardarEstadoImpresoras();
+          renderizarGestorImpresoras();
+          actualizarBannerImpresoras(
+            'Puente local activo: se sincronizaron ' + detectadas.length + ' impresora(s) del sistema operativo.',
+            'ok'
+          );
+          mostrarNotificacion('Impresoras sincronizadas desde puente local', 'print');
+        } catch (err) {
+          actualizarBannerImpresoras(
+            'No se detectó un puente local en ejecución (entorno web estático). Usa el registro manual, vinculación USB o el diálogo de impresión del navegador sin bloquear el POS.',
+            'alerta'
+          );
+          mostrarNotificacion('Sin puente local activo · Modo manual disponible', 'info');
+        }
+      });
+    }
+
+    // 2) Detección directa de impresora USB vía WebUSB (si el navegador lo soporta)
+    const btnDetectarUsb = document.getElementById('btn-detectar-usb-impresora');
+    if (btnDetectarUsb) {
+      btnDetectarUsb.addEventListener('click', async function () {
+        if (!navigator.usb || typeof navigator.usb.requestDevice !== 'function') {
+          actualizarBannerImpresoras(
+            'Este navegador o contexto no soporta WebUSB. Registra tu impresora manualmente abajo o usa el diálogo del sistema.',
+            'alerta'
+          );
+          mostrarNotificacion('WebUSB no disponible en este navegador', 'warning');
+          return;
+        }
+        try {
+          // Clase 0x07 corresponde a dispositivos de impresión USB estándar
+          const device = await navigator.usb.requestDevice({
+            filters: [{ classCode: 7 }]
+          });
+          const nombreUsb =
+            [device.manufacturerName, device.productName].filter(Boolean).join(' ') ||
+            'Impresora USB (' + device.vendorId + ':' + device.productId + ')';
+          const nuevaId = 'imp-usb-' + Date.now();
+          estadoImpresoras.disponibles.push({
+            id: nuevaId,
+            nombre: nombreUsb,
+            conexion: 'USB Directo'
+          });
+          if (!estadoImpresoras.asignacion.tirilla) {
+            estadoImpresoras.asignacion.tirilla = nuevaId;
+          }
+          guardarEstadoImpresoras();
+          renderizarGestorImpresoras();
+          actualizarBannerImpresoras('Impresora USB vinculada: ' + nombreUsb, 'ok');
+          mostrarNotificacion('Impresora USB detectada: ' + nombreUsb, 'usb');
+        } catch (err) {
+          if (err && err.name !== 'NotFoundError') {
+            actualizarBannerImpresoras(
+              'No fue posible acceder al puerto USB. El POS sigue operativo con impresión manual o diálogo del navegador.',
+              'alerta'
+            );
+          }
+        }
+      });
+    }
+
+    renderizarGestorImpresoras();
+
+    function aplicarPerfilUsuarioEnUI(cuenta) {
+      const perfil = obtenerPerfilEfectivo(cuenta);
+      if (!perfil) return;
+      sesionActual = perfil;
+
+      const saludoRol = document.getElementById('bienvenida-saludo-rol');
+      const userTop = document.getElementById('topbar-usuario-nombre');
+      const rolTop = document.getElementById('topbar-usuario-rol');
+      const avatarChip = document.getElementById('topbar-usuario-avatar');
+
+      if (saludoRol) {
+        saludoRol.textContent = 'Sesión activa: ' + perfil.nombre + ' · Rol: ' + perfil.rol;
+      }
+      if (userTop) userTop.textContent = perfil.nombre;
+      if (rolTop) rolTop.textContent = perfil.rol;
+
+      if (avatarChip) {
+        avatarChip.innerHTML = perfil.avatarDataUrl
+          ? '<img src="' + perfil.avatarDataUrl + '" alt="Foto de ' + escaparHTML(perfil.nombre) + '">'
+          : '<span>' + escaparHTML(obtenerIniciales(perfil.nombre)) + '</span>';
+      }
+
+      const inpNombre = document.getElementById('perfil-nombre-usuario');
+      const inpCuenta = document.getElementById('perfil-cuenta-id');
+      const inpRol = document.getElementById('perfil-rol-actual');
+      const badgeRol = document.getElementById('perfil-rol-badge-texto');
+      const previewGrande = document.getElementById('perfil-avatar-preview');
+      const btnQuitarFoto = document.getElementById('btn-quitar-foto-perfil');
+      const btnReencuadrar = document.getElementById('btn-reencuadrar-perfil');
+
+      if (inpNombre) inpNombre.value = perfil.nombre;
+      if (inpCuenta) inpCuenta.value = perfil.usuario;
+      if (inpRol) inpRol.value = perfil.rol;
+      if (badgeRol) badgeRol.textContent = perfil.rol;
+
+      if (previewGrande) {
+        previewGrande.innerHTML = perfil.avatarDataUrl
+          ? '<img src="' + perfil.avatarDataUrl + '" alt="Avatar de ' + escaparHTML(perfil.nombre) + '">'
+          : '<span>' + escaparHTML(obtenerIniciales(perfil.nombre)) + '</span>';
+      }
+      if (btnQuitarFoto) {
+        btnQuitarFoto.style.display = perfil.avatarDataUrl ? 'inline-flex' : 'none';
+      }
+      if (btnReencuadrar) {
+        btnReencuadrar.style.display = perfil.avatarOriginalDataUrl ? 'inline-flex' : 'none';
+      }
+
+      // Enforcement real de permisos según el rol asignado
+      const rolObj = obtenerRolPorId(perfil.rolId);
+      const perms = (rolObj && rolObj.permisos) ||
+        perfil.permisosObj || {
+          facturacion: true,
+          inventario: true,
+          directorio: true,
+          reportes: true,
+          personal: true
+        };
+
+      const navFact = document.querySelector('.item-nav-lateral[data-nav-vista="facturacion"]');
+      const navDir = document.querySelector('.item-nav-lateral[data-nav-vista="directorio"]');
+      if (navFact) navFact.style.display = perms.facturacion ? '' : 'none';
+      if (navDir) navDir.style.display = perms.directorio ? '' : 'none';
+
+      const formProdBox = document.getElementById('form-producto-pc');
+      const btnNuevoProd = document.getElementById('btn-nuevo-producto');
+      const btnEditarPrev = document.getElementById('btn-editar-preview-cat');
+      if (formProdBox) formProdBox.closest('.panel-pos-caja').style.display = perms.inventario ? '' : 'none';
+      if (btnNuevoProd) btnNuevoProd.style.display = perms.inventario ? '' : 'none';
+      if (btnEditarPrev) btnEditarPrev.style.display = perms.inventario ? '' : 'none';
+
+      const cardRoles = document.querySelector('[data-opcion-panel="roles"]');
+      const cardAnalisis = document.querySelector('[data-opcion-panel="analisis"]');
+      const formDian = document.getElementById('form-config-dian');
+      if (cardRoles) cardRoles.style.display = perms.personal ? '' : 'none';
+      if (cardAnalisis) cardAnalisis.style.display = perms.reportes ? '' : 'none';
+      if (formDian) {
+        formDian.querySelectorAll('input, select, button').forEach(function (ctrl) {
+          ctrl.disabled = !perms.reportes;
+        });
+      }
+
+      // Si el usuario estaba viendo Roles o Análisis y su rol perdió ese permiso, lo devuelve a DIAN
+      const subpanelRoles = document.getElementById('subpanel-roles');
+      const subpanelAnalisis = document.getElementById('subpanel-analisis');
+      const cardDian = document.querySelector('[data-opcion-panel="dian"]');
+      if (
+        (subpanelRoles && subpanelRoles.style.display !== 'none' && !perms.personal) ||
+        (subpanelAnalisis && subpanelAnalisis.style.display !== 'none' && !perms.reportes)
+      ) {
+        if (cardDian) cardDian.click();
+      }
+    }
+
+    // --- Editor de imagen circular + zoom (Canvas HTML5) ---
+    const modalCropper = document.getElementById('modal-cropper-overlay');
+    const canvasCropper = document.getElementById('canvas-cropper-editor');
+    const canvasPreview = document.getElementById('canvas-cropper-preview');
+    const sliderZoom = document.getElementById('cropper-zoom-slider');
+    const labelZoomVal = document.getElementById('cropper-zoom-valor');
+
+    let cropperState = {
+      img: null,
+      originalDataUrl: '',
+      zoom: 1,
+      offsetX: 0,
+      offsetY: 0,
+      dragging: false,
+      startX: 0,
+      startY: 0,
+      onApply: null
+    };
+
+    function dibujarCropper() {
+      if (!canvasCropper || !cropperState.img) return;
+      const ctx = canvasCropper.getContext('2d');
+      const size = canvasCropper.width;
+      const img = cropperState.img;
+
+      const baseScale = Math.max(size / img.width, size / img.height);
+      const scale = baseScale * cropperState.zoom;
+      const drawW = img.width * scale;
+      const drawH = img.height * scale;
+
+      const maxPanX = Math.max(0, (drawW - size) / 2);
+      const maxPanY = Math.max(0, (drawH - size) / 2);
+      cropperState.offsetX = Math.max(-maxPanX, Math.min(maxPanX, cropperState.offsetX));
+      cropperState.offsetY = Math.max(-maxPanY, Math.min(maxPanY, cropperState.offsetY));
+
+      const x = (size - drawW) / 2 + cropperState.offsetX;
+      const y = (size - drawH) / 2 + cropperState.offsetY;
+
+      ctx.clearRect(0, 0, size, size);
+      ctx.drawImage(img, x, y, drawW, drawH);
+
+      if (canvasPreview) {
+        const pCtx = canvasPreview.getContext('2d');
+        const pSize = canvasPreview.width;
+        pCtx.clearRect(0, 0, pSize, pSize);
+        pCtx.drawImage(canvasCropper, 0, 0, pSize, pSize);
+      }
+    }
+
+    function abrirCropperDesdeDataUrl(dataUrl, titulo, onApply) {
+      if (!modalCropper || !canvasCropper) return;
+      const img = new Image();
+      img.onload = function () {
+        cropperState = {
+          img: img,
+          originalDataUrl: dataUrl,
+          zoom: 1,
+          offsetX: 0,
+          offsetY: 0,
+          dragging: false,
+          startX: 0,
+          startY: 0,
+          onApply: onApply
+        };
+        const tEl = document.getElementById('titulo-modal-cropper');
+        if (tEl) tEl.textContent = titulo || 'Encuadrar Imagen';
+        if (sliderZoom) sliderZoom.value = '1';
+        if (labelZoomVal) labelZoomVal.textContent = '1.0x';
+        modalCropper.classList.remove('oculto');
+        dibujarCropper();
+      };
+      img.src = dataUrl;
+    }
+
+    function leerArchivoImagen(file, callback) {
+      if (!file || !file.type.startsWith('image/')) {
+        mostrarNotificacion('Selecciona un archivo de imagen válido (PNG, JPG, WebP o SVG)', 'warning');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = function (ev) {
+        callback(ev.target.result);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    if (canvasCropper) {
+      canvasCropper.addEventListener('pointerdown', function (e) {
+        cropperState.dragging = true;
+        cropperState.startX = e.clientX - cropperState.offsetX;
+        cropperState.startY = e.clientY - cropperState.offsetY;
+        canvasCropper.setPointerCapture(e.pointerId);
+      });
+      canvasCropper.addEventListener('pointermove', function (e) {
+        if (!cropperState.dragging) return;
+        cropperState.offsetX = e.clientX - cropperState.startX;
+        cropperState.offsetY = e.clientY - cropperState.startY;
+        dibujarCropper();
+      });
+      canvasCropper.addEventListener('pointerup', function () {
+        cropperState.dragging = false;
+      });
+      canvasCropper.addEventListener(
+        'wheel',
+        function (e) {
+          e.preventDefault();
+          const delta = e.deltaY < 0 ? 0.12 : -0.12;
+          cropperState.zoom = Math.max(1, Math.min(3, cropperState.zoom + delta));
+          if (sliderZoom) sliderZoom.value = String(cropperState.zoom);
+          if (labelZoomVal) labelZoomVal.textContent = cropperState.zoom.toFixed(1) + 'x';
+          dibujarCropper();
+        },
+        { passive: false }
+      );
+    }
+
+    if (sliderZoom) {
+      sliderZoom.addEventListener('input', function () {
+        cropperState.zoom = Number(sliderZoom.value) || 1;
+        if (labelZoomVal) labelZoomVal.textContent = cropperState.zoom.toFixed(1) + 'x';
+        dibujarCropper();
+      });
+    }
+
+    const btnCentrarCropper = document.getElementById('btn-centrar-cropper');
+    if (btnCentrarCropper) {
+      btnCentrarCropper.addEventListener('click', function () {
+        cropperState.offsetX = 0;
+        cropperState.offsetY = 0;
+        cropperState.zoom = 1;
+        if (sliderZoom) sliderZoom.value = '1';
+        if (labelZoomVal) labelZoomVal.textContent = '1.0x';
+        dibujarCropper();
+      });
+    }
+
+    function cerrarCropper() {
+      if (modalCropper) modalCropper.classList.add('oculto');
+    }
+
+    const btnCerrarCropper = document.getElementById('btn-cerrar-cropper');
+    const btnCancelarCropper = document.getElementById('btn-cancelar-cropper');
+    if (btnCerrarCropper) btnCerrarCropper.addEventListener('click', cerrarCropper);
+    if (btnCancelarCropper) btnCancelarCropper.addEventListener('click', cerrarCropper);
+
+    const btnGuardarCropper = document.getElementById('btn-guardar-cropper');
+    if (btnGuardarCropper) {
+      btnGuardarCropper.addEventListener('click', function () {
+        if (!canvasCropper || typeof cropperState.onApply !== 'function') return;
+        // Exportación circular comprimida a 200x200 para optimizar cuota en GitHub Pages
+        const outCanvas = document.createElement('canvas');
+        outCanvas.width = 200;
+        outCanvas.height = 200;
+        const oCtx = outCanvas.getContext('2d');
+        oCtx.beginPath();
+        oCtx.arc(100, 100, 100, 0, Math.PI * 2);
+        oCtx.closePath();
+        oCtx.clip();
+        oCtx.drawImage(canvasCropper, 0, 0, 200, 200);
+
+        const croppedDataUrl = outCanvas.toDataURL('image/webp', 0.84);
+        cropperState.onApply(croppedDataUrl, cropperState.originalDataUrl);
+        cerrarCropper();
+      });
+    }
+
+    // Eventos Identidad de Empresa
+    const inputLogoEmpresa = document.getElementById('input-logo-empresa');
+    if (inputLogoEmpresa) {
+      inputLogoEmpresa.addEventListener('change', function () {
+        const file = inputLogoEmpresa.files && inputLogoEmpresa.files[0];
+        inputLogoEmpresa.value = '';
+        leerArchivoImagen(file, function (dataUrl) {
+          abrirCropperDesdeDataUrl(dataUrl, 'Recortar Logo de Empresa', function (cropped) {
+            identidadEmpresa.logoDataUrl = cropped;
+            if (guardarLocalJSON(STORAGE_KEY_IDENTIDAD, identidadEmpresa)) {
+              aplicarIdentidadEmpresaEnUI();
+              mostrarNotificacion('Logo de empresa actualizado y guardado', 'image');
+            }
+          });
+        });
+      });
+    }
+
+    const btnResetLogo = document.getElementById('btn-reset-logo-empresa');
+    if (btnResetLogo) {
+      btnResetLogo.addEventListener('click', function () {
+        identidadEmpresa.logoDataUrl = '';
+        guardarLocalJSON(STORAGE_KEY_IDENTIDAD, identidadEmpresa);
+        aplicarIdentidadEmpresaEnUI();
+        mostrarNotificacion('Isotipo .tech restaurado', 'restart_alt');
+      });
+    }
+
+    const btnRestaurarMarca = document.getElementById('btn-restaurar-marca-default');
+    if (btnRestaurarMarca) {
+      btnRestaurarMarca.addEventListener('click', function () {
+        identidadEmpresa = Object.assign({}, IDENTIDAD_DEFAULT);
+        guardarLocalJSON(STORAGE_KEY_IDENTIDAD, identidadEmpresa);
+        aplicarIdentidadEmpresaEnUI();
+        mostrarNotificacion('Identidad base ElPuntoTech restaurada', 'restore');
+      });
+    }
+
+    // PERSONALIZACIÓN DE COLORES EMPRESARIALES Y FONDOS
+    const apiTema = window.ElPuntoTheme || null;
+    let temaPersonalizadoBorrador = apiTema
+      ? apiTema.getCustomTheme()
+      : {
+          dark: { accent: '#38bdf8', bgGeneral: '#0b1120', bgChrome: '#182234', bgCard: '#1e293b', bgInput: '#0f172a' },
+          light: { accent: '#1769aa', bgGeneral: '#eef0f2', bgChrome: '#f5f6f7', bgCard: '#f8f9fa', bgInput: '#ffffff' }
+        };
+    let modoEditorTema = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+
+    const CAMPOS_COLOR_TEMA = [
+      { key: 'accent', pickerId: 'cfg-color-accent', hexId: 'cfg-hex-accent' },
+      { key: 'bgGeneral', pickerId: 'cfg-color-bg-general', hexId: 'cfg-hex-bg-general' },
+      { key: 'bgChrome', pickerId: 'cfg-color-bg-chrome', hexId: 'cfg-hex-bg-chrome' },
+      { key: 'bgCard', pickerId: 'cfg-color-bg-card', hexId: 'cfg-hex-bg-card' },
+      { key: 'bgInput', pickerId: 'cfg-color-bg-input', hexId: 'cfg-hex-bg-input' }
+    ];
+
+    function sincronizarTabsModoTema() {
+      const tabDark = document.getElementById('tab-tema-editor-dark');
+      const tabLight = document.getElementById('tab-tema-editor-light');
+      if (tabDark) {
+        const esDark = modoEditorTema === 'dark';
+        tabDark.classList.toggle('activo', esDark);
+        tabDark.setAttribute('aria-selected', esDark ? 'true' : 'false');
+      }
+      if (tabLight) {
+        const esLight = modoEditorTema === 'light';
+        tabLight.classList.toggle('activo', esLight);
+        tabLight.setAttribute('aria-selected', esLight ? 'true' : 'false');
+      }
+    }
+
+    function actualizarEstadoPresetsTema() {
+      const cont = document.getElementById('contenedor-presets-tema');
+      if (!cont || !apiTema) return;
+      const palActual = temaPersonalizadoBorrador[modoEditorTema];
+      cont.querySelectorAll('.chip-preset-tema').forEach(function (btn) {
+        const pid = btn.getAttribute('data-preset-id');
+        const preset = apiTema.THEME_PRESETS.find(function (p) { return p.id === pid; });
+        if (!preset) return;
+        const pMode = preset[modoEditorTema];
+        const coincide =
+          pMode.accent === palActual.accent &&
+          pMode.bgGeneral === palActual.bgGeneral &&
+          pMode.bgChrome === palActual.bgChrome &&
+          pMode.bgCard === palActual.bgCard &&
+          pMode.bgInput === palActual.bgInput;
+        btn.classList.toggle('activo', coincide);
+      });
+    }
+
+    function sincronizarInputsTemaEmpresa() {
+      sincronizarTabsModoTema();
+      const pal = temaPersonalizadoBorrador[modoEditorTema];
+      if (!pal) return;
+      CAMPOS_COLOR_TEMA.forEach(function (c) {
+        const val = pal[c.key] || '#38bdf8';
+        const picker = document.getElementById(c.pickerId);
+        const hexInp = document.getElementById(c.hexId);
+        if (picker) picker.value = val;
+        if (hexInp) hexInp.value = val.toUpperCase();
+      });
+      actualizarEstadoPresetsTema();
+    }
+
+    function renderizarPresetsTemaEmpresa() {
+      const cont = document.getElementById('contenedor-presets-tema');
+      if (!cont || !apiTema) return;
+      cont.innerHTML = apiTema.THEME_PRESETS.map(function (p) {
+        const pShow = p[modoEditorTema] || p.dark;
+        return (
+          '<button type="button" class="chip-preset-tema" data-preset-id="' + escaparHTML(p.id) + '">' +
+            '<span class="swatch-dual-preset" aria-hidden="true">' +
+              '<span style="background-color:' + escaparHTML(pShow.bgGeneral) + ';"></span>' +
+              '<span style="background-color:' + escaparHTML(pShow.accent) + ';"></span>' +
+            '</span>' +
+            '<span>' + escaparHTML(p.nombre) + '</span>' +
+          '</button>'
+        );
+      }).join('');
+
+      cont.querySelectorAll('.chip-preset-tema').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const pid = btn.getAttribute('data-preset-id');
+          const preset = apiTema.THEME_PRESETS.find(function (p) { return p.id === pid; });
+          if (!preset) return;
+          temaPersonalizadoBorrador = {
+            dark: Object.assign({}, preset.dark),
+            light: Object.assign({}, preset.light)
+          };
+          apiTema.applyCustomTheme(temaPersonalizadoBorrador);
+          sincronizarInputsTemaEmpresa();
+          mostrarNotificacion('Vista previa aplicada: ' + preset.nombre, 'palette');
+        });
+      });
+      actualizarEstadoPresetsTema();
+    }
+
+    function cambiarModoEditorTema(nuevoModo, alternarTemaGlobal) {
+      modoEditorTema = nuevoModo === 'light' ? 'light' : 'dark';
+      if (alternarTemaGlobal) {
+        const quiereOscuro = modoEditorTema === 'dark';
+        document.documentElement.classList.toggle('dark', quiereOscuro);
+        try {
+          localStorage.setItem('theme', quiereOscuro ? 'dark' : 'light');
+        } catch (e) {}
+        actualizarIconosTema(quiereOscuro);
+      }
+      renderizarPresetsTemaEmpresa();
+      sincronizarInputsTemaEmpresa();
+    }
+
+    const tabTemaDark = document.getElementById('tab-tema-editor-dark');
+    const tabTemaLight = document.getElementById('tab-tema-editor-light');
+    if (tabTemaDark) {
+      tabTemaDark.addEventListener('click', function () { cambiarModoEditorTema('dark', true); });
+    }
+    if (tabTemaLight) {
+      tabTemaLight.addEventListener('click', function () { cambiarModoEditorTema('light', true); });
+    }
+
+    document.querySelectorAll('.boton-tema').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const esOscuroAhora = document.documentElement.classList.contains('dark');
+        cambiarModoEditorTema(esOscuroAhora ? 'dark' : 'light', false);
+      });
+    });
+
+    CAMPOS_COLOR_TEMA.forEach(function (c) {
+      const picker = document.getElementById(c.pickerId);
+      const hexInp = document.getElementById(c.hexId);
+      if (picker) {
+        picker.addEventListener('input', function () {
+          const norm = apiTema ? apiTema.normalizeHex(picker.value, '#38bdf8') : picker.value;
+          temaPersonalizadoBorrador[modoEditorTema][c.key] = norm;
+          if (hexInp) hexInp.value = norm.toUpperCase();
+          if (apiTema) apiTema.applyCustomTheme(temaPersonalizadoBorrador);
+          actualizarEstadoPresetsTema();
+        });
+      }
+      if (hexInp) {
+        hexInp.addEventListener('input', function () {
+          const raw = hexInp.value.trim();
+          const conHash = raw.startsWith('#') ? raw : '#' + raw;
+          if (/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(conHash) && apiTema) {
+            const norm = apiTema.normalizeHex(conHash, '#38bdf8');
+            temaPersonalizadoBorrador[modoEditorTema][c.key] = norm;
+            if (picker) picker.value = norm;
+            apiTema.applyCustomTheme(temaPersonalizadoBorrador);
+            actualizarEstadoPresetsTema();
+          }
+        });
+        hexInp.addEventListener('blur', function () {
+          const actual = temaPersonalizadoBorrador[modoEditorTema][c.key] || '#38bdf8';
+          hexInp.value = actual.toUpperCase();
+        });
+      }
+    });
+
+    const btnGuardarTemaEmpresarial = document.getElementById('btn-guardar-tema-empresarial');
+    if (btnGuardarTemaEmpresarial) {
+      btnGuardarTemaEmpresarial.addEventListener('click', function () {
+        if (apiTema && apiTema.saveCustomTheme(temaPersonalizadoBorrador)) {
+          temaPersonalizadoBorrador = apiTema.getCustomTheme();
+          sincronizarInputsTemaEmpresa();
+          mostrarNotificacion('Colores empresariales aplicados y guardados', 'palette');
+        }
+      });
+    }
+
+    const btnRestaurarTemaDefault = document.getElementById('btn-restaurar-tema-default');
+    if (btnRestaurarTemaDefault) {
+      btnRestaurarTemaDefault.addEventListener('click', function () {
+        if (apiTema) {
+          temaPersonalizadoBorrador = apiTema.resetCustomTheme();
+          sincronizarInputsTemaEmpresa();
+          mostrarNotificacion('Colores base ElPuntoTech restaurados', 'restart_alt');
+        }
+      });
+    }
+
+    renderizarPresetsTemaEmpresa();
+    sincronizarInputsTemaEmpresa();
+
+    // Eventos Perfil de Usuario
+    const chipTopbar = document.getElementById('chip-usuario-topbar');
+    if (chipTopbar) {
+      chipTopbar.addEventListener('click', function () {
+        activarVistaWorkspace('opciones');
+        const cardPerfil = document.querySelector('[data-opcion-panel="perfil"]');
+        if (cardPerfil) cardPerfil.click();
+      });
+    }
+
+    const inputFotoPerfil = document.getElementById('input-foto-perfil');
+    if (inputFotoPerfil) {
+      inputFotoPerfil.addEventListener('change', function () {
+        const file = inputFotoPerfil.files && inputFotoPerfil.files[0];
+        inputFotoPerfil.value = '';
+        if (!sesionActual) return;
+        leerArchivoImagen(file, function (dataUrl) {
+          abrirCropperDesdeDataUrl(dataUrl, 'Encuadrar Foto de Perfil', function (cropped, original) {
+            const actual = perfilesUsuarios[sesionActual.usuario] || {};
+            perfilesUsuarios[sesionActual.usuario] = Object.assign({}, actual, {
+              nombre: sesionActual.nombre,
+              avatarDataUrl: cropped,
+              avatarOriginalDataUrl: original.length < 450000 ? original : cropped
+            });
+            if (guardarLocalJSON(STORAGE_KEY_PERFILES, perfilesUsuarios)) {
+              aplicarPerfilUsuarioEnUI(sesionActual);
+              mostrarNotificacion('Foto de perfil actualizada', 'account_circle');
+            }
+          });
+        });
+      });
+    }
+
+    const btnReencuadrarPerfil = document.getElementById('btn-reencuadrar-perfil');
+    if (btnReencuadrarPerfil) {
+      btnReencuadrarPerfil.addEventListener('click', function () {
+        if (!sesionActual) return;
+        const perfil = obtenerPerfilEfectivo(sesionActual);
+        const src = perfil.avatarOriginalDataUrl || perfil.avatarDataUrl;
+        if (!src) return;
+        abrirCropperDesdeDataUrl(src, 'Reencuadrar Foto de Perfil', function (cropped, original) {
+          perfilesUsuarios[sesionActual.usuario] = Object.assign(
+            {},
+            perfilesUsuarios[sesionActual.usuario] || {},
+            {
+              nombre: perfil.nombre,
+              avatarDataUrl: cropped,
+              avatarOriginalDataUrl: original
+            }
+          );
+          guardarLocalJSON(STORAGE_KEY_PERFILES, perfilesUsuarios);
+          aplicarPerfilUsuarioEnUI(sesionActual);
+          mostrarNotificacion('Encuadre actualizado', 'crop');
+        });
+      });
+    }
+
+    const btnQuitarFotoPerfil = document.getElementById('btn-quitar-foto-perfil');
+    if (btnQuitarFotoPerfil) {
+      btnQuitarFotoPerfil.addEventListener('click', function () {
+        if (!sesionActual) return;
+        const actual = perfilesUsuarios[sesionActual.usuario] || {};
+        perfilesUsuarios[sesionActual.usuario] = Object.assign({}, actual, {
+          avatarDataUrl: '',
+          avatarOriginalDataUrl: ''
+        });
+        guardarLocalJSON(STORAGE_KEY_PERFILES, perfilesUsuarios);
+        aplicarPerfilUsuarioEnUI(sesionActual);
+        mostrarNotificacion('Foto removida (usando respaldo de iniciales)', 'person');
+      });
+    }
+
+    const formEditarPerfil = document.getElementById('form-editar-perfil-usuario');
+    if (formEditarPerfil) {
+      formEditarPerfil.addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (!sesionActual) return;
+        const nuevoNombre = document.getElementById('perfil-nombre-usuario').value.trim();
+        if (nuevoNombre.length < 2) {
+          mostrarNotificacion('Ingresa un nombre válido (mínimo 2 caracteres)', 'warning');
+          return;
+        }
+        const actual = perfilesUsuarios[sesionActual.usuario] || {};
+        perfilesUsuarios[sesionActual.usuario] = Object.assign({}, actual, {
+          nombre: nuevoNombre
+        });
+        guardarLocalJSON(STORAGE_KEY_PERFILES, perfilesUsuarios);
+        aplicarPerfilUsuarioEnUI(sesionActual);
+        mostrarNotificacion('Perfil de usuario actualizado', 'verified_user');
+      });
+    }
+
+// Exportar / Importar JSON para portabilidad en GitHub Pages
+    const btnExportarRespaldo = document.getElementById('btn-exportar-respaldo');
+    if (btnExportarRespaldo) {
+      btnExportarRespaldo.addEventListener('click', function () {
+        const payload = {
+          version: 2,
+          fecha: new Date().toISOString(),
+          identidadEmpresa: identidadEmpresa,
+          perfilesUsuarios: perfilesUsuarios,
+          rolesSistema: rolesSistema,
+          colaboradoresSistema: colaboradoresSistema,
+          estadoTurnos: estadoTurnos,
+          estadoImpresoras: estadoImpresoras,
+          temaPersonalizado: temaPersonalizadoBorrador
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'respaldo-elpuntotech-' + new Date().toISOString().slice(0, 10) + '.json';
+        a.click();
+        URL.revokeObjectURL(url);
+        mostrarNotificacion('Respaldo JSON descargado', 'download');
+      });
+    }
+
+    const inputImportarRespaldo = document.getElementById('input-importar-respaldo');
+    if (inputImportarRespaldo) {
+      inputImportarRespaldo.addEventListener('change', function () {
+        const file = inputImportarRespaldo.files && inputImportarRespaldo.files[0];
+        inputImportarRespaldo.value = '';
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+          try {
+            const data = JSON.parse(String(ev.target.result || '{}'));
+            if (data.identidadEmpresa) {
+              identidadEmpresa = Object.assign({}, IDENTIDAD_DEFAULT, data.identidadEmpresa);
+              guardarLocalJSON(STORAGE_KEY_IDENTIDAD, identidadEmpresa);
+            }
+            if (data.perfilesUsuarios && typeof data.perfilesUsuarios === 'object') {
+              perfilesUsuarios = data.perfilesUsuarios;
+              guardarLocalJSON(STORAGE_KEY_PERFILES, perfilesUsuarios);
+            }
+            if (Array.isArray(data.rolesSistema) && data.rolesSistema.length) {
+              rolesSistema = data.rolesSistema;
+            }
+            if (Array.isArray(data.colaboradoresSistema) && data.colaboradoresSistema.length) {
+              colaboradoresSistema = data.colaboradoresSistema;
+            }
+            guardarRolesYColaboradores();
+
+            if (data.estadoTurnos && typeof data.estadoTurnos === 'object') {
+              estadoTurnos = {
+                turnoActivo: data.estadoTurnos.turnoActivo || null,
+                historial: Array.isArray(data.estadoTurnos.historial) ? data.estadoTurnos.historial : []
+              };
+              guardarEstadoTurnos();
+            }
+            if (data.estadoImpresoras && Array.isArray(data.estadoImpresoras.disponibles)) {
+              estadoImpresoras = data.estadoImpresoras;
+              guardarEstadoImpresoras();
+              renderizarGestorImpresoras();
+            }
+            if (data.temaPersonalizado && typeof data.temaPersonalizado === 'object' && apiTema) {
+              apiTema.saveCustomTheme(data.temaPersonalizado);
+              temaPersonalizadoBorrador = apiTema.getCustomTheme();
+              sincronizarInputsTemaEmpresa();
+            }
+
+            aplicarIdentidadEmpresaEnUI();
+            if (sesionActual) aplicarPerfilUsuarioEnUI(sesionActual);
+            renderizarRolesEditables();
+            renderizarColaboradores();
+            renderizarControlTurnos();
+            renderizarTablaLoginDemo();
+            mostrarNotificacion('Respaldo restaurado correctamente', 'upload');
+          } catch (err) {
+            mostrarNotificacion('El archivo JSON no es válido', 'warning');
+          }
+        };
+        reader.readAsText(file);
+      });
+    }
+
+    aplicarIdentidadEmpresaEnUI();
+
     // --- Aplicar sesión activa ---
     function entrarAlSistema(cuenta) {
       try {
@@ -739,6 +2102,8 @@
       renderizarTicketFactura();
       renderizarCatalogo('');
       renderizarDirectorio();
+      aplicarIdentidadEmpresaEnUI();
+      aplicarPerfilUsuarioEnUI(cuenta);
     }
 
     function cerrarSesionDemo() {
@@ -762,34 +2127,13 @@
     const inputClave = document.getElementById('login-clave');
     const alertaLogin = document.getElementById('alerta-login-error');
 
-    document.querySelectorAll('[data-demo-rellenar]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        const userKey = btn.dataset.demoRellenar;
-        const cuenta = CUENTAS_DEMO[userKey];
-        if (!cuenta) return;
-        inputUsuario.value = cuenta.usuario;
-        inputClave.value = cuenta.clave;
-        if (alertaLogin) alertaLogin.classList.remove('visible');
-        mostrarNotificacion('Credenciales cargadas: ' + cuenta.rol, 'person');
-      });
-    });
-
-    document.querySelectorAll('[data-demo-entrar]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        const userKey = btn.dataset.demoEntrar;
-        const cuenta = CUENTAS_DEMO[userKey];
-        if (!cuenta) return;
-        entrarAlSistema(cuenta);
-        mostrarNotificacion('Bienvenido a ElPuntoTech (' + cuenta.rol + ')', 'verified_user');
-      });
-    });
-
     if (formLogin) {
       formLogin.addEventListener('submit', function (e) {
         e.preventDefault();
         const u = (inputUsuario.value || '').trim().toLowerCase();
         const c = (inputClave.value || '').trim();
-        const cuenta = CUENTAS_DEMO[u];
+        const cuentasActivas = construirMapaCuentasActivas();
+        const cuenta = cuentasActivas[u];
 
         if (!cuenta || cuenta.clave !== c) {
           if (alertaLogin) {
@@ -1387,7 +2731,18 @@
           mostrarNotificacion('Agrega al menos un producto para previsualizar impresión', 'info');
           return;
         }
-        mostrarNotificacion('Enviando tirilla a impresora de mostrador POS-80...', 'print');
+        const selTipo = document.getElementById('select-tipo-impresion-factura');
+        const tipo = selTipo ? selTipo.value : 'tirilla';
+        const impId = estadoImpresoras.asignacion[tipo];
+        const impObj = obtenerImpresoraPorId(impId);
+        const etiquetaTipo = tipo === 'tirilla' ? 'Tirilla POS' : 'Factura Estándar';
+        const destinoTexto = impObj ? impObj.nombre : 'Diálogo del sistema operativo';
+
+        mostrarNotificacion(
+          'Imprimiendo (' + etiquetaTipo + ') en: ' + destinoTexto,
+          'print'
+        );
+        window.print();
       });
     }
 
@@ -1421,6 +2776,12 @@
 
         ventasHoyTotal += total;
         facturasHoyCount += 1;
+        if (estadoTurnos.turnoActivo) {
+          estadoTurnos.turnoActivo.ventasTotal += total;
+          estadoTurnos.turnoActivo.facturasCount += 1;
+          guardarEstadoTurnos();
+          if (typeof renderizarControlTurnos === 'function') renderizarControlTurnos();
+        }
         consecutivoFactura += 1;
         carritoFactura = [];
         descuentoTipo = 'porcentaje';
@@ -1852,13 +3213,20 @@
       });
 
       tbody.querySelectorAll('[data-borrar-prod]').forEach(function (btn) {
-        btn.addEventListener('click', function (e) {
+        btn.addEventListener('click', async function (e) {
           e.stopPropagation();
           const skuBorrar = btn.dataset.borrarProd;
           const prodBorrar = productos.find(function (item) {
             return item.id === skuBorrar;
           });
           if (!prodBorrar) return;
+
+          const confirmado = await confirmarAccionPOS({
+            titulo: 'Eliminar producto',
+            mensaje: '¿Deseas eliminar el producto <strong>"' + prodBorrar.nombre + '"</strong> (' + prodBorrar.id + ') del inventario?',
+            detalle: 'También se retirará si está agregado en la factura en curso.'
+          });
+          if (!confirmado) return;
 
           productos = productos.filter(function (item) {
             return item.id !== skuBorrar;
@@ -2102,13 +3470,31 @@
       });
 
       cont.querySelectorAll('[data-borrar-ent]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
+        btn.addEventListener('click', async function () {
           const id = Number(btn.dataset.borrarEnt);
+          const entBorrar = directorio.find(function (e) {
+            return e.id === id;
+          });
+          if (!entBorrar) return;
+
+          const rolTexto = entBorrar.tipo === 'cliente' ? 'cliente' : 'proveedor';
+          const confirmado = await confirmarAccionPOS({
+            titulo: 'Eliminar ' + rolTexto,
+            mensaje: '¿Deseas eliminar al ' + rolTexto + ' <strong>"' + entBorrar.nombre + '"</strong> del directorio?',
+            detalle: 'Documento: ' + entBorrar.documento
+          });
+          if (!confirmado) return;
+
           directorio = directorio.filter(function (e) {
             return e.id !== id;
           });
+
+          if (entidadEditandoId === id) {
+            limpiarFormDirectorio();
+          }
+
           renderizarDirectorio();
-          mostrarNotificacion('Registro eliminado del directorio', 'delete');
+          mostrarNotificacion('Registro "' + entBorrar.nombre + '" eliminado del directorio', 'delete');
         });
       });
     }
@@ -2200,13 +3586,504 @@
       });
     });
 
-    const formConfigDian = document.getElementById('form-config-dian');
+const formConfigDian = document.getElementById('form-config-dian');
     if (formConfigDian) {
       formConfigDian.addEventListener('submit', function (e) {
         e.preventDefault();
-        mostrarNotificacion('Parámetros empresariales y de facturación DIAN guardados', 'verified');
+        const marca = document.getElementById('cfg-nombre-marca').value.trim();
+        if (!marca) {
+          mostrarNotificacion('Ingresa el nombre de la empresa', 'warning');
+          return;
+        }
+        identidadEmpresa.nombreMarca = marca;
+        identidadEmpresa.slogan = document.getElementById('cfg-slogan-marca').value.trim() || IDENTIDAD_DEFAULT.slogan;
+        identidadEmpresa.razonSocial = document.getElementById('cfg-razon').value.trim();
+        identidadEmpresa.nit = document.getElementById('cfg-nit').value.trim();
+        identidadEmpresa.direccion = document.getElementById('cfg-dir').value.trim();
+
+        if (guardarLocalJSON(STORAGE_KEY_IDENTIDAD, identidadEmpresa)) {
+          aplicarIdentidadEmpresaEnUI();
+          mostrarNotificacion('Identidad de empresa y configuración de impresoras guardadas', 'verified');
+        }
       });
     }
+
+    // PASO 2: ROLES EDITABLES, COLABORADORES Y TURNOS/CAJA
+
+    let rolEditandoId = null;
+    let colaboradorEditandoId = null;
+
+    function renderizarRolesEditables() {
+      const tbody = document.getElementById('tabla-roles-editables');
+      const selColabRol = document.getElementById('colab-rol');
+      if (!tbody) return;
+
+      const badge = function (activo) {
+        return activo
+          ? '<span class="pill-permiso-ok">Permitido</span>'
+          : '<span class="pill-permiso-no">Restringido</span>';
+      };
+
+      tbody.innerHTML = rolesSistema
+        .map(function (rol) {
+          const p = rol.permisos;
+          return (
+            '<tr>' +
+            '<td><strong style="color:var(--text-primary);">' +
+            escaparHTML(rol.nombre) +
+            '</strong><span style="display:block;font-size:0.76rem;color:var(--text-secondary);">' +
+            escaparHTML(rol.descripcion || '') +
+            '</span></td>' +
+            '<td style="text-align:center;">' + badge(p.facturacion) + '</td>' +
+            '<td style="text-align:center;">' + badge(p.inventario) + '</td>' +
+            '<td style="text-align:center;">' + badge(p.directorio) + '</td>' +
+            '<td style="text-align:center;">' + badge(p.reportes) + '</td>' +
+            '<td style="text-align:center;">' + badge(p.personal) + '</td>' +
+            '<td><div class="acciones-tabla-catalogo">' +
+            '<button type="button" class="btn-pos-secundario btn-pos-sm" data-editar-rol="' +
+            escaparHTML(rol.id) +
+            '" title="Editar rol"><i class="material-icons" style="font-size:0.95rem;">edit</i></button>' +
+            (rol.sistema
+              ? ''
+              : '<button type="button" class="btn-pos-secundario btn-pos-sm" style="color:#ef4444;" data-borrar-rol="' +
+                escaparHTML(rol.id) +
+                '" title="Eliminar rol"><i class="material-icons" style="font-size:0.95rem;">delete</i></button>') +
+            '</div></td>' +
+            '</tr>'
+          );
+        })
+        .join('');
+
+      if (selColabRol) {
+        const prev = selColabRol.value;
+        selColabRol.innerHTML = rolesSistema
+          .map(function (r) {
+            return '<option value="' + escaparHTML(r.id) + '">' + escaparHTML(r.nombre) + '</option>';
+          })
+          .join('');
+        if (prev) selColabRol.value = prev;
+      }
+
+      tbody.querySelectorAll('[data-editar-rol]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const rol = obtenerRolPorId(btn.dataset.editarRol);
+          if (!rol) return;
+          rolEditandoId = rol.id;
+          document.getElementById('titulo-form-rol').textContent = 'Editar Rol: ' + rol.nombre;
+          document.getElementById('rol-nombre').value = rol.nombre;
+          document.getElementById('rol-descripcion').value = rol.descripcion || '';
+          document.getElementById('perm-facturacion').checked = !!rol.permisos.facturacion;
+          document.getElementById('perm-inventario').checked = !!rol.permisos.inventario;
+          document.getElementById('perm-directorio').checked = !!rol.permisos.directorio;
+          document.getElementById('perm-reportes').checked = !!rol.permisos.reportes;
+          document.getElementById('perm-personal').checked = !!rol.permisos.personal;
+          document.getElementById('form-rol-pc').classList.remove('oculto');
+        });
+      });
+
+      tbody.querySelectorAll('[data-borrar-rol]').forEach(function (btn) {
+        btn.addEventListener('click', async function () {
+          const id = btn.dataset.borrarRol;
+          const rol = obtenerRolPorId(id);
+          const enUso = colaboradoresSistema.some(function (c) {
+            return c.rolId === id;
+          });
+          if (enUso) {
+            mostrarNotificacion('No puedes eliminar un rol asignado a colaboradores activos', 'warning');
+            return;
+          }
+          const ok = await confirmarAccionPOS({
+            titulo: 'Eliminar rol',
+            mensaje: '¿Eliminar el rol <strong>"' + escaparHTML(rol.nombre) + '"</strong>?',
+            detalle: 'Los roles base del sistema no se eliminan.'
+          });
+          if (!ok) return;
+          rolesSistema = rolesSistema.filter(function (r) {
+            return r.id !== id;
+          });
+          guardarRolesYColaboradores();
+          renderizarRolesEditables();
+          mostrarNotificacion('Rol eliminado', 'delete');
+        });
+      });
+    }
+
+    const btnNuevoRol = document.getElementById('btn-nuevo-rol');
+    const formRolPC = document.getElementById('form-rol-pc');
+    function cerrarFormRol() {
+      rolEditandoId = null;
+      if (formRolPC) {
+        formRolPC.reset();
+        formRolPC.classList.add('oculto');
+      }
+    }
+    if (btnNuevoRol && formRolPC) {
+      btnNuevoRol.addEventListener('click', function () {
+        rolEditandoId = null;
+        formRolPC.reset();
+        document.getElementById('titulo-form-rol').textContent = 'Crear Nuevo Rol';
+        document.getElementById('perm-facturacion').checked = true;
+        formRolPC.classList.remove('oculto');
+      });
+    }
+    const btnCerrarFormRol = document.getElementById('btn-cerrar-form-rol');
+    const btnCancelarRol = document.getElementById('btn-cancelar-rol');
+    if (btnCerrarFormRol) btnCerrarFormRol.addEventListener('click', cerrarFormRol);
+    if (btnCancelarRol) btnCancelarRol.addEventListener('click', cerrarFormRol);
+
+    if (formRolPC) {
+      formRolPC.addEventListener('submit', function (e) {
+        e.preventDefault();
+        const nombre = document.getElementById('rol-nombre').value.trim();
+        const descripcion = document.getElementById('rol-descripcion').value.trim();
+        if (nombre.length < 3) {
+          mostrarNotificacion('Ingresa un nombre de rol válido (mínimo 3 caracteres)', 'warning');
+          return;
+        }
+        const permisos = {
+          facturacion: document.getElementById('perm-facturacion').checked,
+          inventario: document.getElementById('perm-inventario').checked,
+          directorio: document.getElementById('perm-directorio').checked,
+          reportes: document.getElementById('perm-reportes').checked,
+          personal: document.getElementById('perm-personal').checked
+        };
+
+        if (rolEditandoId) {
+          const idx = rolesSistema.findIndex(function (r) {
+            return r.id === rolEditandoId;
+          });
+          if (idx !== -1) {
+            rolesSistema[idx] = Object.assign({}, rolesSistema[idx], {
+              nombre: nombre,
+              descripcion: descripcion,
+              permisos: permisos
+            });
+          }
+          mostrarNotificacion('Permisos del rol actualizados', 'admin_panel_settings');
+        } else {
+          rolesSistema.push({
+            id: 'rol-' + Date.now(),
+            nombre: nombre,
+            descripcion: descripcion || 'Rol personalizado',
+            sistema: false,
+            permisos: permisos
+          });
+          mostrarNotificacion('Nuevo rol creado', 'add_circle');
+        }
+
+        guardarRolesYColaboradores();
+        cerrarFormRol();
+        renderizarRolesEditables();
+        renderizarColaboradores();
+        renderizarTablaLoginDemo();
+        if (sesionActual) aplicarPerfilUsuarioEnUI(sesionActual);
+      });
+    }
+
+    // --- Ficha de Colaboradores ---
+    function renderizarColaboradores() {
+      const cont = document.getElementById('lista-colaboradores-pc');
+      if (!cont) return;
+
+      cont.innerHTML = colaboradoresSistema
+        .map(function (col) {
+          const rolObj = obtenerRolPorId(col.rolId);
+          const activo = col.estado === 'activo';
+          return (
+            '<div class="fila-entidad-pc">' +
+            '<div class="info-entidad-izq">' +
+            '<div class="avatar-circular-entidad">' +
+            escaparHTML(obtenerIniciales(col.nombre)) +
+            '</div>' +
+            '<div>' +
+            '<div style="display:flex;align-items:center;gap:0.45rem;flex-wrap:wrap;">' +
+            '<strong style="color:var(--text-primary);">' +
+            escaparHTML(col.nombre) +
+            '</strong>' +
+            '<span class="badge-mono">' +
+            escaparHTML(rolObj.nombre) +
+            '</span>' +
+            '<span class="' +
+            (activo ? 'pill-permiso-ok' : 'pill-permiso-no') +
+            '">' +
+            (activo ? 'Activo' : 'Inactivo') +
+            '</span>' +
+            '</div>' +
+            '<span style="font-size:0.8rem;color:var(--text-secondary);">' +
+            escaparHTML(col.documento) +
+            ' · ' +
+            escaparHTML(col.cargo || 'Colaborador') +
+            ' · Usuario: <code>' +
+            escaparHTML(col.usuario) +
+            '</code></span>' +
+            '</div>' +
+            '</div>' +
+            '<div style="display:flex;gap:0.4rem;">' +
+            '<button type="button" class="btn-pos-secundario btn-pos-sm" data-editar-colab="' +
+            escaparHTML(col.id) +
+            '"><i class="material-icons" style="font-size:1rem;">edit</i></button>' +
+            '<button type="button" class="btn-pos-secundario btn-pos-sm" style="color:#ef4444;" data-borrar-colab="' +
+            escaparHTML(col.id) +
+            '"><i class="material-icons" style="font-size:1rem;">delete</i></button>' +
+            '</div>' +
+            '</div>'
+          );
+        })
+        .join('');
+
+      cont.querySelectorAll('[data-editar-colab]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const col = colaboradoresSistema.find(function (c) {
+            return c.id === btn.dataset.editarColab;
+          });
+          if (!col) return;
+          colaboradorEditandoId = col.id;
+          document.getElementById('titulo-form-colaborador').textContent = 'Editar Ficha: ' + col.nombre;
+          document.getElementById('colab-nombre').value = col.nombre;
+          document.getElementById('colab-documento').value = col.documento;
+          document.getElementById('colab-cargo').value = col.cargo || '';
+          document.getElementById('colab-usuario').value = col.usuario;
+          document.getElementById('colab-clave').value = col.clave;
+          document.getElementById('colab-rol').value = col.rolId;
+          document.getElementById('colab-estado').value = col.estado;
+        });
+      });
+
+      cont.querySelectorAll('[data-borrar-colab]').forEach(function (btn) {
+        btn.addEventListener('click', async function () {
+          const id = btn.dataset.borrarColab;
+          const col = colaboradoresSistema.find(function (c) {
+            return c.id === id;
+          });
+          if (!col) return;
+          if (sesionActual && sesionActual.usuario === col.usuario) {
+            mostrarNotificacion('No puedes eliminar el colaborador con sesión actualmente abierta', 'warning');
+            return;
+          }
+          const ok = await confirmarAccionPOS({
+            titulo: 'Eliminar colaborador',
+            mensaje: '¿Eliminar la ficha de <strong>"' + escaparHTML(col.nombre) + '"</strong>?',
+            detalle: 'Perderá acceso al sistema POS.'
+          });
+          if (!ok) return;
+          colaboradoresSistema = colaboradoresSistema.filter(function (c) {
+            return c.id !== id;
+          });
+          guardarRolesYColaboradores();
+          limpiarFormColaborador();
+          renderizarColaboradores();
+          renderizarTablaLoginDemo();
+          mostrarNotificacion('Ficha de colaborador eliminada', 'delete');
+        });
+      });
+    }
+
+    const formColaborador = document.getElementById('form-colaborador-pc');
+    function limpiarFormColaborador() {
+      colaboradorEditandoId = null;
+      if (formColaborador) formColaborador.reset();
+      const claveInp = document.getElementById('colab-clave');
+      if (claveInp) claveInp.value = '1234';
+      const tit = document.getElementById('titulo-form-colaborador');
+      if (tit) tit.textContent = 'Registrar Colaborador';
+    }
+
+    const btnNuevoColab = document.getElementById('btn-nuevo-colaborador');
+    const btnDescartarColab = document.getElementById('btn-descartar-colaborador');
+    if (btnNuevoColab) btnNuevoColab.addEventListener('click', limpiarFormColaborador);
+    if (btnDescartarColab) btnDescartarColab.addEventListener('click', limpiarFormColaborador);
+
+    if (formColaborador) {
+      formColaborador.addEventListener('submit', function (e) {
+        e.preventDefault();
+        const nombre = document.getElementById('colab-nombre').value.trim();
+        const documento = document.getElementById('colab-documento').value.trim();
+        const cargo = document.getElementById('colab-cargo').value.trim();
+        const usuario = document.getElementById('colab-usuario').value.trim().toLowerCase();
+        const clave = document.getElementById('colab-clave').value.trim();
+        const rolId = document.getElementById('colab-rol').value;
+        const estado = document.getElementById('colab-estado').value;
+
+        if (!nombre || !documento || !usuario || !clave) {
+          mostrarNotificacion('Completa nombre, documento, usuario y contraseña', 'warning');
+          return;
+        }
+        const usuarioDuplicado = colaboradoresSistema.some(function (c) {
+          return c.usuario.toLowerCase() === usuario && c.id !== colaboradorEditandoId;
+        });
+        if (usuarioDuplicado) {
+          mostrarNotificacion('Ese nombre de usuario ya está asignado a otro colaborador', 'warning');
+          return;
+        }
+
+        if (colaboradorEditandoId) {
+          const idx = colaboradoresSistema.findIndex(function (c) {
+            return c.id === colaboradorEditandoId;
+          });
+          if (idx !== -1) {
+            colaboradoresSistema[idx] = {
+              id: colaboradorEditandoId,
+              nombre: nombre,
+              documento: documento,
+              cargo: cargo || 'Colaborador',
+              usuario: usuario,
+              clave: clave,
+              rolId: rolId,
+              estado: estado
+            };
+          }
+          mostrarNotificacion('Ficha de colaborador actualizada', 'save');
+        } else {
+          colaboradoresSistema.unshift({
+            id: 'col-' + Date.now(),
+            nombre: nombre,
+            documento: documento,
+            cargo: cargo || 'Colaborador',
+            usuario: usuario,
+            clave: clave,
+            rolId: rolId,
+            estado: estado
+          });
+          mostrarNotificacion('Colaborador registrado y habilitado', 'person_add');
+        }
+
+        guardarRolesYColaboradores();
+        limpiarFormColaborador();
+        renderizarColaboradores();
+        renderizarTablaLoginDemo();
+      });
+    }
+
+    // --- Control de Turnos y Caja ---
+    function renderizarControlTurnos() {
+      const badge = document.getElementById('badge-estado-turno-caja');
+      const zonaAbrir = document.getElementById('zona-abrir-turno');
+      const zonaCerrar = document.getElementById('zona-cerrar-turno');
+      const detalleActivo = document.getElementById('detalle-turno-activo');
+      const listaHistorial = document.getElementById('lista-historial-turnos');
+      if (!badge || !zonaAbrir || !zonaCerrar) return;
+
+      const activo = estadoTurnos.turnoActivo;
+      if (activo) {
+        badge.textContent = 'TURNO ABIERTO';
+        zonaAbrir.classList.add('oculto');
+        zonaCerrar.classList.remove('oculto');
+        const esperado = activo.baseInicial + activo.ventasTotal;
+        if (detalleActivo) {
+          detalleActivo.innerHTML =
+            '<div><span>Responsable:</span><strong>' + escaparHTML(activo.responsable) + '</strong></div>' +
+            '<div><span>Apertura:</span><span class="celda-codigo">' + escaparHTML(activo.horaApertura) + '</span></div>' +
+            '<div><span>Base inicial:</span><span class="celda-codigo">' + formatoCOP(activo.baseInicial) + '</span></div>' +
+            '<div><span>Ventas en turno (' + activo.facturasCount + ' fac.):</span><span class="celda-codigo">' + formatoCOP(activo.ventasTotal) + '</span></div>' +
+            '<div style="border-top:1px dashed var(--border-subtle);padding-top:0.3rem;"><strong>Total esperado en caja:</strong><strong class="celda-codigo" style="color:var(--accent);">' + formatoCOP(esperado) + '</strong></div>';
+        }
+      } else {
+        badge.textContent = 'TURNO CERRADO';
+        zonaAbrir.classList.remove('oculto');
+        zonaCerrar.classList.add('oculto');
+      }
+
+      if (listaHistorial) {
+        if (!estadoTurnos.historial.length) {
+          listaHistorial.innerHTML =
+            '<p style="margin:0;font-size:0.84rem;color:var(--text-secondary);">Aún no hay cierres de caja registrados.</p>';
+        } else {
+          listaHistorial.innerHTML = estadoTurnos.historial
+            .map(function (t) {
+              const colorDif = t.diferencia === 0 ? 'var(--accent)' : t.diferencia > 0 ? '#10b981' : '#ef4444';
+              return (
+                '<div class="fila-entidad-pc" style="flex-direction:column;align-items:stretch;gap:0.35rem;">' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;">' +
+                '<strong>' + escaparHTML(t.responsable) + '</strong>' +
+                '<span class="badge-mono">' + escaparHTML(t.horaCierre) + '</span>' +
+                '</div>' +
+                '<div style="font-size:0.8rem;color:var(--text-secondary);">' +
+                'Base: ' + formatoCOP(t.baseInicial) + ' · Ventas: ' + formatoCOP(t.ventasTotal) +
+                ' · Contado: <strong>' + formatoCOP(t.efectivoContado) + '</strong>' +
+                '</div>' +
+                '<div style="font-size:0.8rem;color:' + colorDif + ';font-weight:600;">' +
+                'Diferencia arqueo: ' + (t.diferencia >= 0 ? '+' : '') + formatoCOP(t.diferencia) +
+                (t.observacion ? ' · ' + escaparHTML(t.observacion) : '') +
+                '</div>' +
+                '</div>'
+              );
+            })
+            .join('');
+        }
+      }
+    }
+
+    const formAbrirTurno = document.getElementById('form-abrir-turno');
+    if (formAbrirTurno) {
+      formAbrirTurno.addEventListener('submit', function (e) {
+        e.preventDefault();
+        const base = Number(document.getElementById('turno-base-inicial').value);
+        if (isNaN(base) || base < 0) {
+          mostrarNotificacion('Ingresa una base inicial válida ($ 0 o mayor)', 'warning');
+          return;
+        }
+        estadoTurnos.turnoActivo = {
+          id: 'TUR-' + Date.now(),
+          responsable: (sesionActual && sesionActual.nombre) || 'Operador Mostrador',
+          horaApertura: new Date().toLocaleString('es-CO'),
+          baseInicial: base,
+          ventasTotal: 0,
+          facturasCount: 0
+        };
+        guardarEstadoTurnos();
+        renderizarControlTurnos();
+        mostrarNotificacion('Turno de caja abierto con base de ' + formatoCOP(base), 'lock_open');
+      });
+    }
+
+    const formCerrarTurno = document.getElementById('form-cerrar-turno');
+    if (formCerrarTurno) {
+      formCerrarTurno.addEventListener('submit', function (e) {
+        e.preventDefault();
+        const activo = estadoTurnos.turnoActivo;
+        if (!activo) return;
+        const contado = Number(document.getElementById('turno-efectivo-contado').value);
+        if (isNaN(contado) || contado < 0) {
+          mostrarNotificacion('Ingresa el efectivo contado en gaveta', 'warning');
+          return;
+        }
+        const obs = document.getElementById('turno-observacion-cierre').value.trim();
+        const esperado = activo.baseInicial + activo.ventasTotal;
+        const diferencia = contado - esperado;
+
+        estadoTurnos.historial.unshift({
+          id: activo.id,
+          responsable: activo.responsable,
+          horaApertura: activo.horaApertura,
+          horaCierre: new Date().toLocaleString('es-CO'),
+          baseInicial: activo.baseInicial,
+          ventasTotal: activo.ventasTotal,
+          facturasCount: activo.facturasCount,
+          efectivoContado: contado,
+          diferencia: diferencia,
+          observacion: obs
+        });
+        estadoTurnos.turnoActivo = null;
+        guardarEstadoTurnos();
+        formCerrarTurno.reset();
+        renderizarControlTurnos();
+        mostrarNotificacion('Turno cerrado y arqueo guardado', 'lock');
+      });
+    }
+
+    const btnHeroTurnos = document.getElementById('btn-hero-turnos-caja');
+    if (btnHeroTurnos) {
+      btnHeroTurnos.addEventListener('click', function () {
+        activarVistaWorkspace('opciones');
+        const cardRoles = document.querySelector('[data-opcion-panel="roles"]');
+        if (cardRoles) cardRoles.click();
+      });
+    }
+
+    renderizarRolesEditables();
+    renderizarColaboradores();
+    renderizarControlTurnos();
+    renderizarTablaLoginDemo();
 
     // --- Verificar si ya había sesión activa en sessionStorage ---
     try {
