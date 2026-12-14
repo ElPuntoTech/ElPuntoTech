@@ -34,7 +34,7 @@
     const toast = document.createElement('div');
     toast.className = 'toast-flotante-pos';
     toast.innerHTML =
-      '<i class="material-icons" style="color:#38bdf8;font-size:1.2rem;">' +
+      '<i class="material-icons" style="color:var(--accent);font-size:1.2rem;">' +
       (iconoNombre || 'check_circle') +
       '</i><span>' +
       mensaje +

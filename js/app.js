@@ -987,15 +987,9 @@
       nombreMarca: 'ElPuntoTech',
       slogan: 'Control preciso y tecnología inteligente para tu punto de venta.',
       logoDataUrl: '',
-      razonSocial: 'COMERCIALIZADORA EL SOL S.A.S.',
-      nit: '901.234.567-8',
-      direccion: 'Cra. 10 # 15-20 - Trujillo, Valle',
-      telefono: '(602) 226 4510 - Tel/WhatsApp',
-      regimen: 'Responsable de IVA - Reg. Común',
-      resolucionDian: '18764000011223',
-      fechaResolucion: '15/01/2026 | Vigencia: 12 meses',
-      rangoAutorizado: 'POS-0000001 al POS-0050000',
-      cajaNumero: '01',
+      razonSocial: 'ElPuntoTech Electrónica S.A.S.',
+      nit: '901.845.320-1',
+      direccion: 'Calle 26 # 24-18, Tuluá, Valle del Cauca',
       impresora: 'Térmica POS-80mm USB (Mostrador 01)'
     };
 
@@ -1101,18 +1095,6 @@
       const inpNit = document.getElementById('cfg-nit');
       const inpDir = document.getElementById('cfg-dir');
       const selImp = document.getElementById('cfg-impresora');
-      const inpTel = document.getElementById('cfg-tel');
-      const inpReg = document.getElementById('cfg-regimen');
-      const inpRes = document.getElementById('cfg-resolucion');
-      const inpFecRes = document.getElementById('cfg-fecha-res');
-      const inpRango = document.getElementById('cfg-rango-res');
-      const inpCaja = document.getElementById('cfg-caja');
-      if (inpTel) inpTel.value = identidadEmpresa.telefono || IDENTIDAD_DEFAULT.telefono;
-      if (inpReg) inpReg.value = identidadEmpresa.regimen || IDENTIDAD_DEFAULT.regimen;
-      if (inpRes) inpRes.value = identidadEmpresa.resolucionDian || IDENTIDAD_DEFAULT.resolucionDian;
-      if (inpFecRes) inpFecRes.value = identidadEmpresa.fechaResolucion || IDENTIDAD_DEFAULT.fechaResolucion;
-      if (inpRango) inpRango.value = identidadEmpresa.rangoAutorizado || IDENTIDAD_DEFAULT.rangoAutorizado;
-      if (inpCaja) inpCaja.value = identidadEmpresa.cajaNumero || IDENTIDAD_DEFAULT.cajaNumero;
       if (inpMarca) inpMarca.value = identidadEmpresa.nombreMarca;
       if (inpSlogan) inpSlogan.value = identidadEmpresa.slogan;
       if (inpRazon) inpRazon.value = identidadEmpresa.razonSocial;
@@ -1723,6 +1705,191 @@
       });
     }
 
+    // PERSONALIZACIÓN DE COLORES EMPRESARIALES Y FONDOS
+    const apiTema = window.ElPuntoTheme || null;
+    let temaPersonalizadoBorrador = apiTema
+      ? apiTema.getCustomTheme()
+      : {
+          dark: { accent: '#38bdf8', bgGeneral: '#0b1120', bgChrome: '#182234', bgCard: '#1e293b', bgInput: '#0f172a' },
+          light: { accent: '#1769aa', bgGeneral: '#eef0f2', bgChrome: '#f5f6f7', bgCard: '#f8f9fa', bgInput: '#ffffff' }
+        };
+    let modoEditorTema = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+
+    const CAMPOS_COLOR_TEMA = [
+      { key: 'accent', pickerId: 'cfg-color-accent', hexId: 'cfg-hex-accent' },
+      { key: 'bgGeneral', pickerId: 'cfg-color-bg-general', hexId: 'cfg-hex-bg-general' },
+      { key: 'bgChrome', pickerId: 'cfg-color-bg-chrome', hexId: 'cfg-hex-bg-chrome' },
+      { key: 'bgCard', pickerId: 'cfg-color-bg-card', hexId: 'cfg-hex-bg-card' },
+      { key: 'bgInput', pickerId: 'cfg-color-bg-input', hexId: 'cfg-hex-bg-input' }
+    ];
+
+    function sincronizarTabsModoTema() {
+      const tabDark = document.getElementById('tab-tema-editor-dark');
+      const tabLight = document.getElementById('tab-tema-editor-light');
+      if (tabDark) {
+        const esDark = modoEditorTema === 'dark';
+        tabDark.classList.toggle('activo', esDark);
+        tabDark.setAttribute('aria-selected', esDark ? 'true' : 'false');
+      }
+      if (tabLight) {
+        const esLight = modoEditorTema === 'light';
+        tabLight.classList.toggle('activo', esLight);
+        tabLight.setAttribute('aria-selected', esLight ? 'true' : 'false');
+      }
+    }
+
+    function actualizarEstadoPresetsTema() {
+      const cont = document.getElementById('contenedor-presets-tema');
+      if (!cont || !apiTema) return;
+      const palActual = temaPersonalizadoBorrador[modoEditorTema];
+      cont.querySelectorAll('.chip-preset-tema').forEach(function (btn) {
+        const pid = btn.getAttribute('data-preset-id');
+        const preset = apiTema.THEME_PRESETS.find(function (p) { return p.id === pid; });
+        if (!preset) return;
+        const pMode = preset[modoEditorTema];
+        const coincide =
+          pMode.accent === palActual.accent &&
+          pMode.bgGeneral === palActual.bgGeneral &&
+          pMode.bgChrome === palActual.bgChrome &&
+          pMode.bgCard === palActual.bgCard &&
+          pMode.bgInput === palActual.bgInput;
+        btn.classList.toggle('activo', coincide);
+      });
+    }
+
+    function sincronizarInputsTemaEmpresa() {
+      sincronizarTabsModoTema();
+      const pal = temaPersonalizadoBorrador[modoEditorTema];
+      if (!pal) return;
+      CAMPOS_COLOR_TEMA.forEach(function (c) {
+        const val = pal[c.key] || '#38bdf8';
+        const picker = document.getElementById(c.pickerId);
+        const hexInp = document.getElementById(c.hexId);
+        if (picker) picker.value = val;
+        if (hexInp) hexInp.value = val.toUpperCase();
+      });
+      actualizarEstadoPresetsTema();
+    }
+
+    function renderizarPresetsTemaEmpresa() {
+      const cont = document.getElementById('contenedor-presets-tema');
+      if (!cont || !apiTema) return;
+      cont.innerHTML = apiTema.THEME_PRESETS.map(function (p) {
+        const pShow = p[modoEditorTema] || p.dark;
+        return (
+          '<button type="button" class="chip-preset-tema" data-preset-id="' + escaparHTML(p.id) + '">' +
+            '<span class="swatch-dual-preset" aria-hidden="true">' +
+              '<span style="background-color:' + escaparHTML(pShow.bgGeneral) + ';"></span>' +
+              '<span style="background-color:' + escaparHTML(pShow.accent) + ';"></span>' +
+            '</span>' +
+            '<span>' + escaparHTML(p.nombre) + '</span>' +
+          '</button>'
+        );
+      }).join('');
+
+      cont.querySelectorAll('.chip-preset-tema').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const pid = btn.getAttribute('data-preset-id');
+          const preset = apiTema.THEME_PRESETS.find(function (p) { return p.id === pid; });
+          if (!preset) return;
+          temaPersonalizadoBorrador = {
+            dark: Object.assign({}, preset.dark),
+            light: Object.assign({}, preset.light)
+          };
+          apiTema.applyCustomTheme(temaPersonalizadoBorrador);
+          sincronizarInputsTemaEmpresa();
+          mostrarNotificacion('Vista previa aplicada: ' + preset.nombre, 'palette');
+        });
+      });
+      actualizarEstadoPresetsTema();
+    }
+
+    function cambiarModoEditorTema(nuevoModo, alternarTemaGlobal) {
+      modoEditorTema = nuevoModo === 'light' ? 'light' : 'dark';
+      if (alternarTemaGlobal) {
+        const quiereOscuro = modoEditorTema === 'dark';
+        document.documentElement.classList.toggle('dark', quiereOscuro);
+        try {
+          localStorage.setItem('theme', quiereOscuro ? 'dark' : 'light');
+        } catch (e) {}
+        actualizarIconosTema(quiereOscuro);
+      }
+      renderizarPresetsTemaEmpresa();
+      sincronizarInputsTemaEmpresa();
+    }
+
+    const tabTemaDark = document.getElementById('tab-tema-editor-dark');
+    const tabTemaLight = document.getElementById('tab-tema-editor-light');
+    if (tabTemaDark) {
+      tabTemaDark.addEventListener('click', function () { cambiarModoEditorTema('dark', true); });
+    }
+    if (tabTemaLight) {
+      tabTemaLight.addEventListener('click', function () { cambiarModoEditorTema('light', true); });
+    }
+
+    document.querySelectorAll('.boton-tema').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const esOscuroAhora = document.documentElement.classList.contains('dark');
+        cambiarModoEditorTema(esOscuroAhora ? 'dark' : 'light', false);
+      });
+    });
+
+    CAMPOS_COLOR_TEMA.forEach(function (c) {
+      const picker = document.getElementById(c.pickerId);
+      const hexInp = document.getElementById(c.hexId);
+      if (picker) {
+        picker.addEventListener('input', function () {
+          const norm = apiTema ? apiTema.normalizeHex(picker.value, '#38bdf8') : picker.value;
+          temaPersonalizadoBorrador[modoEditorTema][c.key] = norm;
+          if (hexInp) hexInp.value = norm.toUpperCase();
+          if (apiTema) apiTema.applyCustomTheme(temaPersonalizadoBorrador);
+          actualizarEstadoPresetsTema();
+        });
+      }
+      if (hexInp) {
+        hexInp.addEventListener('input', function () {
+          const raw = hexInp.value.trim();
+          const conHash = raw.startsWith('#') ? raw : '#' + raw;
+          if (/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(conHash) && apiTema) {
+            const norm = apiTema.normalizeHex(conHash, '#38bdf8');
+            temaPersonalizadoBorrador[modoEditorTema][c.key] = norm;
+            if (picker) picker.value = norm;
+            apiTema.applyCustomTheme(temaPersonalizadoBorrador);
+            actualizarEstadoPresetsTema();
+          }
+        });
+        hexInp.addEventListener('blur', function () {
+          const actual = temaPersonalizadoBorrador[modoEditorTema][c.key] || '#38bdf8';
+          hexInp.value = actual.toUpperCase();
+        });
+      }
+    });
+
+    const btnGuardarTemaEmpresarial = document.getElementById('btn-guardar-tema-empresarial');
+    if (btnGuardarTemaEmpresarial) {
+      btnGuardarTemaEmpresarial.addEventListener('click', function () {
+        if (apiTema && apiTema.saveCustomTheme(temaPersonalizadoBorrador)) {
+          temaPersonalizadoBorrador = apiTema.getCustomTheme();
+          sincronizarInputsTemaEmpresa();
+          mostrarNotificacion('Colores empresariales aplicados y guardados', 'palette');
+        }
+      });
+    }
+
+    const btnRestaurarTemaDefault = document.getElementById('btn-restaurar-tema-default');
+    if (btnRestaurarTemaDefault) {
+      btnRestaurarTemaDefault.addEventListener('click', function () {
+        if (apiTema) {
+          temaPersonalizadoBorrador = apiTema.resetCustomTheme();
+          sincronizarInputsTemaEmpresa();
+          mostrarNotificacion('Colores base ElPuntoTech restaurados', 'restart_alt');
+        }
+      });
+    }
+
+    renderizarPresetsTemaEmpresa();
+    sincronizarInputsTemaEmpresa();
+
     // Eventos Perfil de Usuario
     const chipTopbar = document.getElementById('chip-usuario-topbar');
     if (chipTopbar) {
@@ -1827,7 +1994,8 @@
           rolesSistema: rolesSistema,
           colaboradoresSistema: colaboradoresSistema,
           estadoTurnos: estadoTurnos,
-          estadoImpresoras: estadoImpresoras
+          estadoImpresoras: estadoImpresoras,
+          temaPersonalizado: temaPersonalizadoBorrador
         };
         const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
@@ -1878,6 +2046,11 @@
               estadoImpresoras = data.estadoImpresoras;
               guardarEstadoImpresoras();
               renderizarGestorImpresoras();
+            }
+            if (data.temaPersonalizado && typeof data.temaPersonalizado === 'object' && apiTema) {
+              apiTema.saveCustomTheme(data.temaPersonalizado);
+              temaPersonalizadoBorrador = apiTema.getCustomTheme();
+              sincronizarInputsTemaEmpresa();
             }
 
             aplicarIdentidadEmpresaEnUI();
@@ -2784,30 +2957,18 @@ function formatearMiles(num) {
           mostrarNotificacion('Agrega al menos un producto para previsualizar la factura', 'info');
           return;
         }
+        const selTipo = document.getElementById('select-tipo-impresion-factura');
+        const tipo = selTipo ? selTipo.value : 'tirilla';
+        const impId = estadoImpresoras.asignacion[tipo];
+        const impObj = obtenerImpresoraPorId(impId);
+        const etiquetaTipo = tipo === 'tirilla' ? 'Tirilla POS' : 'Factura Estándar';
+        const destinoTexto = impObj ? impObj.nombre : 'Diálogo del sistema operativo';
 
-        if (carritoFactura.length > 0) {
-          const subtotal = carritoFactura.reduce(function (acc, i) {
-            return acc + i.precio * i.cantidad;
-          }, 0);
-          const descObj = calcularDescuentoFactura(subtotal, descuentoTipo, descuentoValor);
-          const selPago = document.getElementById('select-metodo-pago');
-          const inpRecibido = document.getElementById('input-monto-recibido');
-
-          abrirVistaPreviaFactura(
-            {
-              consecutivo: consecutivoFactura,
-              fecha: new Date(),
-              cliente: obtenerDatosClienteSeleccionado(),
-              items: carritoFactura.slice(),
-              descuentoMonto: descObj.monto,
-              metodoPago: selPago ? selPago.value : 'efectivo',
-              montoRecibido: Number(inpRecibido ? inpRecibido.value : 0) || 0
-            },
-            tipo
-          );
-        } else if (ultimaFacturaEmitida) {
-          abrirVistaPreviaFactura(ultimaFacturaEmitida, tipo);
-        }
+        mostrarNotificacion(
+          'Imprimiendo (' + etiquetaTipo + ') en: ' + destinoTexto,
+          'print'
+        );
+        window.print();
       });
     }
 
@@ -3678,12 +3839,6 @@ const formConfigDian = document.getElementById('form-config-dian');
           mostrarNotificacion('Ingresa el nombre de la empresa', 'warning');
           return;
         }
-        identidadEmpresa.telefono = (document.getElementById('cfg-tel')?.value || '').trim();
-        identidadEmpresa.regimen = (document.getElementById('cfg-regimen')?.value || '').trim();
-        identidadEmpresa.resolucionDian = (document.getElementById('cfg-resolucion')?.value || '').trim();
-        identidadEmpresa.fechaResolucion = (document.getElementById('cfg-fecha-res')?.value || '').trim();
-        identidadEmpresa.rangoAutorizado = (document.getElementById('cfg-rango-res')?.value || '').trim();
-        identidadEmpresa.cajaNumero = (document.getElementById('cfg-caja')?.value || '').trim();
         identidadEmpresa.nombreMarca = marca;
         identidadEmpresa.slogan = document.getElementById('cfg-slogan-marca').value.trim() || IDENTIDAD_DEFAULT.slogan;
         identidadEmpresa.razonSocial = document.getElementById('cfg-razon').value.trim();

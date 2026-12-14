@@ -20,7 +20,7 @@
       <div class="marca-login-top">
         <img src="img/logo-elpuntotech.svg" alt="Isotipo ElPuntoTech">
         <span>ElPuntoTech</span>
-        <span class="badge-mono">DEMO · MVP</span>
+        <span class="badge-mono">v1.0.0</span>
       </div>
       <button type="button" class="boton-tema" title="Cambiar tema" aria-label="Cambiar tema">
         <i class="material-icons" aria-hidden="true">light_mode</i>
@@ -772,6 +772,88 @@
               </div>
             </div>
 
+            <!-- Personalización de Colores Empresariales y Fondos -->
+            <div class="tarjeta-tema-empresarial-editor" id="panel-colores-empresariales">
+              <div class="cabecera-tema-empresarial">
+                <div>
+                  <span class="etiqueta-seccion" style="margin:0;">IDENTIDAD VISUAL · MODO CLARO Y OSCURO</span>
+                  <h4 style="margin:0.2rem 0 0.25rem;font-size:1rem;color:var(--text-primary);">Colores Empresariales y Fondos del Sistema</h4>
+                  <p style="margin:0;font-size:0.82rem;color:var(--text-secondary);">
+                    Adapta el color de marca y los fondos del POS a la paleta de tu empresa. Los cambios se previsualizan en vivo y se guardan en el navegador.
+                  </p>
+                </div>
+                <div class="tabs-modo-tema-editor" role="tablist" aria-label="Modo de color a editar">
+                  <button type="button" class="tab-modo-tema activo" id="tab-tema-editor-dark" data-modo-tema="dark" role="tab" aria-selected="true">
+                    <i class="material-icons" style="font-size:0.95rem;">dark_mode</i>Modo Oscuro
+                  </button>
+                  <button type="button" class="tab-modo-tema" id="tab-tema-editor-light" data-modo-tema="light" role="tab" aria-selected="false">
+                    <i class="material-icons" style="font-size:0.95rem;">light_mode</i>Modo Claro
+                  </button>
+                </div>
+              </div>
+
+              <div style="margin-bottom:0.45rem;font-size:0.78rem;font-weight:700;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.05em;">
+                Paletas rápidas sugeridas
+              </div>
+              <div class="grid-presets-tema" id="contenedor-presets-tema"></div>
+
+              <div class="grid-pickers-tema">
+                <div class="item-color-picker-pos">
+                  <label for="cfg-color-accent">Color Empresarial / Acento</label>
+                  <span class="desc-color-picker-pos">Botones principales, íconos activos y resaltados.</span>
+                  <div class="color-input-combo">
+                    <input type="color" id="cfg-color-accent" class="input-color-nativo" value="#38bdf8" aria-label="Selector de color empresarial">
+                    <input type="text" id="cfg-hex-accent" class="input-pos input-hex-tema" value="#38BDF8" maxlength="7" aria-label="Código hexadecimal color empresarial">
+                  </div>
+                </div>
+
+                <div class="item-color-picker-pos">
+                  <label for="cfg-color-bg-general">Fondo General</label>
+                  <span class="desc-color-picker-pos">Lienzo principal del área de trabajo y pantalla de acceso.</span>
+                  <div class="color-input-combo">
+                    <input type="color" id="cfg-color-bg-general" class="input-color-nativo" value="#0b1120" aria-label="Selector de fondo general">
+                    <input type="text" id="cfg-hex-bg-general" class="input-pos input-hex-tema" value="#0B1120" maxlength="7" aria-label="Código hexadecimal fondo general">
+                  </div>
+                </div>
+
+                <div class="item-color-picker-pos">
+                  <label for="cfg-color-bg-chrome">Barra Lateral y Superior</label>
+                  <span class="desc-color-picker-pos">Menú de navegación lateral y cabecera superior.</span>
+                  <div class="color-input-combo">
+                    <input type="color" id="cfg-color-bg-chrome" class="input-color-nativo" value="#182234" aria-label="Selector de fondo barra lateral y superior">
+                    <input type="text" id="cfg-hex-bg-chrome" class="input-pos input-hex-tema" value="#182234" maxlength="7" aria-label="Código hexadecimal barra lateral y superior">
+                  </div>
+                </div>
+
+                <div class="item-color-picker-pos">
+                  <label for="cfg-color-bg-card">Tarjetas y Contenedores</label>
+                  <span class="desc-color-picker-pos">Paneles, tablas, formularios y ventanas modales.</span>
+                  <div class="color-input-combo">
+                    <input type="color" id="cfg-color-bg-card" class="input-color-nativo" value="#1e293b" aria-label="Selector de fondo de tarjetas">
+                    <input type="text" id="cfg-hex-bg-card" class="input-pos input-hex-tema" value="#1E293B" maxlength="7" aria-label="Código hexadecimal fondo de tarjetas">
+                  </div>
+                </div>
+
+                <div class="item-color-picker-pos">
+                  <label for="cfg-color-bg-input">Campos de Entrada</label>
+                  <span class="desc-color-picker-pos">Cajas de texto, selectores y buscadores.</span>
+                  <div class="color-input-combo">
+                    <input type="color" id="cfg-color-bg-input" class="input-color-nativo" value="#0f172a" aria-label="Selector de fondo de campos">
+                    <input type="text" id="cfg-hex-bg-input" class="input-pos input-hex-tema" value="#0F172A" maxlength="7" aria-label="Código hexadecimal fondo de campos">
+                  </div>
+                </div>
+              </div>
+
+              <div style="display:flex;gap:0.6rem;flex-wrap:wrap;margin-top:0.95rem;align-items:center;">
+                <button type="button" class="btn-pos-primario btn-pos-sm" id="btn-guardar-tema-empresarial">
+                  <i class="material-icons" style="font-size:1rem;">palette</i>Aplicar y Guardar Colores
+                </button>
+                <button type="button" class="btn-pos-secundario btn-pos-sm" id="btn-restaurar-tema-default">
+                  <i class="material-icons" style="font-size:1rem;">restart_alt</i>Restaurar colores ElPuntoTech
+                </button>
+              </div>
+            </div>
+
             <form id="form-config-dian" class="grid-dos-columnas" style="margin-bottom:0;margin-top:1.1rem;">
               <div class="grupo-input-pos">
                 <label for="cfg-nombre-marca">Nombre de la Empresa (Marca visible) *</label>
@@ -792,30 +874,6 @@
               <div class="grupo-input-pos">
                 <label for="cfg-dir">Dirección del Establecimiento</label>
                 <input type="text" id="cfg-dir" class="input-pos" value="Cra. 10 # 15-20 - Trujillo, Valle">
-              </div>
-              <div class="grupo-input-pos">
-                <label for="cfg-tel">Teléfono / WhatsApp</label>
-                <input type="text" id="cfg-tel" class="input-pos" value="(602) 226 4510 - Tel/WhatsApp">
-              </div>
-              <div class="grupo-input-pos">
-                <label for="cfg-regimen">Régimen Tributario</label>
-                <input type="text" id="cfg-regimen" class="input-pos" value="Responsable de IVA - Reg. Común">
-              </div>
-              <div class="grupo-input-pos">
-                <label for="cfg-resolucion">Resolución DIAN Nro.</label>
-                <input type="text" id="cfg-resolucion" class="input-pos" value="18764000011223">
-              </div>
-              <div class="grupo-input-pos">
-                <label for="cfg-fecha-res">Fecha Resolución y Vigencia</label>
-                <input type="text" id="cfg-fecha-res" class="input-pos" value="15/01/2026 | Vigencia: 12 meses">
-              </div>
-              <div class="grupo-input-pos">
-                <label for="cfg-rango-res">Rango Autorizado POS</label>
-                <input type="text" id="cfg-rango-res" class="input-pos" value="POS-0000001 al POS-0050000">
-              </div>
-              <div class="grupo-input-pos">
-                <label for="cfg-caja">Caja / Punto de Emisión</label>
-                <input type="text" id="cfg-caja" class="input-pos" value="01">
               </div>
               <div class="grupo-input-pos" style="grid-column:1 / -1;">
                 <div class="panel-gestor-impresoras">
@@ -1300,45 +1358,6 @@
             <button type="button" class="btn-pos-secundario btn-pos-sm" id="btn-cancelar-cropper">Cancelar</button>
             <button type="button" class="btn-pos-primario btn-pos-sm" id="btn-guardar-cropper">
               <i class="material-icons" style="font-size:1rem;">check</i>Aplicar recorte
-            </button>
-          </div>
-        </div>
-      </div>
-
-</div> <!-- Aquí se cierra modal-cropper-overlay -->
-
-    <!-- MODAL VISTA PREVIA E IMPRESIÓN DE FACTURA POS / CARTA (YA AFUERA) -->
-    <div class="overlay-modal-pos oculto" id="modal-factura-impresion-overlay" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-factura-imp">
-      <div class="tarjeta-modal-pos" style="max-width:700px;max-height:92vh;display:flex;flex-direction:column;">
-        <div class="cabecera-modal-pos">
-          <div style="display:flex;align-items:center;gap:0.65rem;">
-            <div class="icono-item-pos" style="width:36px;height:36px;">
-              <i class="material-icons" aria-hidden="true">receipt_long</i>
-            </div>
-            <div>
-              <h3 id="titulo-modal-factura-imp" style="margin:0;font-size:1.05rem;color:var(--text-primary);">Comprobante Electrónico POS</h3>
-              <span style="font-size:0.78rem;color:var(--text-secondary);">Vista previa lista para impresora térmica o PDF</span>
-            </div>
-          </div>
-          <button type="button" class="boton-cerrar-modal" id="btn-cerrar-modal-factura-imp" title="Cerrar" aria-label="Cerrar">
-            <i class="material-icons" style="font-size:1.15rem;" aria-hidden="true">close</i>
-          </button>
-        </div>
-
-        <div class="cuerpo-modal-pos" style="overflow-y:auto;background:var(--bg-general);flex:1;">
-          <div id="area-impresion-factura" class="factura-imprimible-wrapper formato-tirilla"></div>
-        </div>
-
-        <div class="pie-modal-pos" style="flex-wrap:wrap;">
-          <button type="button" class="btn-pos-secundario btn-pos-sm" id="btn-alternar-formato-imp">
-            <i class="material-icons" style="font-size:1rem;" aria-hidden="true">swap_horiz</i>
-            <span>Cambiar Tirilla 80mm / Carta</span>
-          </button>
-          <div style="display:flex;gap:0.5rem;">
-            <button type="button" class="btn-pos-secundario btn-pos-sm" id="btn-cerrar-factura-imp-sec">Cerrar</button>
-            <button type="button" class="btn-pos-primario btn-pos-sm" id="btn-ejecutar-impresion-real">
-              <i class="material-icons" style="font-size:1rem;" aria-hidden="true">print</i>
-              <span>Imprimir / Guardar PDF</span>
             </button>
           </div>
         </div>
