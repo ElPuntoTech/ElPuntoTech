@@ -4639,7 +4639,10 @@ function formatearMiles(num) {
         solapaId: 'btn-mostrar-panel-form-catalogo',
         storageKey: 'elpuntotech_panel_catalogo_oculto',
         oculto: leerPanelOcultoStorage('elpuntotech_panel_catalogo_oculto'),
-        permiso: function () { return permisoInventarioSesion; }
+        permiso: function () { return permisoInventarioSesion; },
+        toggleId: 'btn-toggle-panel-form-catalogo',
+        labelOcultar: 'Ocultar panel',
+        labelMostrar: 'Mostrar panel'
       },
       directorio: {
         panelId: 'panel-form-directorio',
@@ -4647,7 +4650,10 @@ function formatearMiles(num) {
         solapaId: 'btn-mostrar-panel-directorio',
         storageKey: 'elpuntotech_panel_directorio_oculto',
         oculto: leerPanelOcultoStorage('elpuntotech_panel_directorio_oculto'),
-        permiso: function () { return permisoDirectorioSesion; }
+        permiso: function () { return permisoDirectorioSesion; },
+        toggleId: 'btn-ocultar-panel-directorio',
+        labelOcultar: 'Ocultar panel',
+        labelMostrar: 'Mostrar panel'
       },
       ticket: {
         panelId: 'panel-ticket-factura',
@@ -4655,7 +4661,10 @@ function formatearMiles(num) {
         solapaId: 'btn-mostrar-panel-ticket',
         storageKey: 'elpuntotech_panel_ticket_oculto',
         oculto: leerPanelOcultoStorage('elpuntotech_panel_ticket_oculto'),
-        permiso: function () { return permisoFacturacionSesion; }
+        permiso: function () { return permisoFacturacionSesion; },
+        toggleId: 'btn-ocultar-panel-ticket',
+        labelOcultar: 'Ocultar ticket',
+        labelMostrar: 'Mostrar ticket'
       }
     };
 
@@ -4669,12 +4678,16 @@ function formatearMiles(num) {
       panel.style.display = mostrar ? '' : 'none';
       if (grid) grid.classList.toggle('panel-derecho-oculto', !mostrar);
       if (solapa) solapa.classList.toggle('oculto', mostrar || !puede);
-      if (cfg === panelesOcultables.catalogo) {
-        const btnToggleCat = document.getElementById('btn-toggle-panel-form-catalogo');
-        if (btnToggleCat) {
-          const spanBtn = btnToggleCat.querySelector('span');
-          if (spanBtn) spanBtn.textContent = cfg.oculto ? 'Mostrar panel' : 'Ocultar panel';
-          btnToggleCat.setAttribute('aria-expanded', String(mostrar));
+      // Botón toggle en flujo normal (sin elementos flotantes): etiqueta según estado
+      if (cfg.toggleId) {
+        const btnToggle = document.getElementById(cfg.toggleId);
+        if (btnToggle) {
+          const spanBtn = btnToggle.querySelector('span');
+          if (spanBtn) spanBtn.textContent = cfg.oculto ? cfg.labelMostrar : cfg.labelOcultar;
+          const iconoBtn = btnToggle.querySelector('i.material-icons');
+          if (iconoBtn) iconoBtn.textContent = cfg.oculto ? 'chevron_left' : 'chevron_right';
+          btnToggle.setAttribute('aria-expanded', String(mostrar));
+          btnToggle.title = (cfg.oculto ? cfg.labelMostrar : cfg.labelOcultar) + ' (panel derecho)';
         }
       }
     }
@@ -4700,15 +4713,17 @@ function formatearMiles(num) {
     }
 
     [
-      { idBtn: 'btn-ocultar-panel-form-catalogo', clave: 'catalogo', mensaje: 'Panel de creación/edición oculto. Usa la solapa redonda o el botón de la barra para mostrarlo.' },
-      { idBtn: 'btn-ocultar-panel-directorio', clave: 'directorio', mensaje: 'Panel de registro oculto. Usa la solapa redonda para mostrarlo de nuevo.' },
-      { idBtn: 'btn-ocultar-panel-ticket', clave: 'ticket', mensaje: 'Ticket oculto. Usa la solapa redonda para mostrarlo de nuevo.' }
+      { idBtn: 'btn-ocultar-panel-form-catalogo', clave: 'catalogo', mensaje: 'Panel de creación/edición oculto. Reábrelo con «Mostrar panel» en la barra de Inventario.' },
+      { idBtn: 'btn-ocultar-panel-directorio', clave: 'directorio', mensaje: 'Panel de registro oculto. Reábrelo con «Mostrar panel» en esta misma vista.' },
+      { idBtn: 'btn-ocultar-panel-ticket', clave: 'ticket', mensaje: 'Ticket oculto. Reábrelo con «Mostrar ticket» en esta misma vista.' }
     ].forEach(function (cfgBtn) {
       const btn = document.getElementById(cfgBtn.idBtn);
       if (!btn) return;
       btn.addEventListener('click', function () {
-        setPanelOcultable(panelesOcultables[cfgBtn.clave], true);
-        mostrarNotificacion(cfgBtn.mensaje, 'view_column');
+        const cfg = panelesOcultables[cfgBtn.clave];
+        const vaOculto = !cfg.oculto;
+        setPanelOcultable(cfg, vaOculto);
+        if (vaOculto) mostrarNotificacion(cfgBtn.mensaje, 'view_column');
       });
     });
     Object.keys(panelesOcultables).forEach(function (clavePanel) {

@@ -324,9 +324,6 @@
         <!-- VISTA B: FACTURACIÓN -->
         <section class="vista-workspace animar-vista" data-vista="facturacion" id="vista-facturacion" style="display:none;">
           <div class="grid-facturacion-pc" id="grid-facturacion-pc">
-            <button type="button" class="solapa-panel-derecho oculto" id="btn-mostrar-panel-ticket" title="Mostrar ticket/comprobante" aria-label="Mostrar panel del ticket de facturación">
-              <i class="material-icons" aria-hidden="true">view_column</i>
-            </button>
             <!-- Columna izquierda: Buscador + Productos disponibles -->
             <div class="panel-pos-caja">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;flex-wrap:wrap;margin-bottom:0.85rem;">
@@ -446,9 +443,6 @@
         <!-- VISTA C: INVENTARIO Y CATÁLOGO (CRUD COMPLETO) -->
         <section class="vista-workspace animar-vista" data-vista="catalogo" id="vista-catalogo" style="display:none;">
           <div class="grid-catalogo-pc" id="grid-catalogo-pc">
-            <button type="button" class="solapa-panel-derecho oculto" id="btn-mostrar-panel-form-catalogo" title="Mostrar panel de creación/edición" aria-label="Mostrar panel de creación y edición de productos">
-              <i class="material-icons" aria-hidden="true">view_column</i>
-            </button>
 
             <!-- Columna izquierda: Vista previa + Tabla CRUD de Inventario -->
             <div style="display:flex;flex-direction:column;gap:1.25rem;">
@@ -555,8 +549,7 @@
                   <input type="text" id="prod-nombre" class="input-pos" placeholder="Ej. Sensor Ultrasónico HC-SR04">
                 </div>
 
-                <div class="grid-dos-columnas" style="gap:0.75rem;margin-bottom:0;">
-                  <div class="grupo-input-pos">
+                <div class="grupo-input-pos">
                     <label for="prod-categoria">Categoría</label>
                     <select id="prod-categoria" class="input-pos">
                       <option value="Microcontroladores">Microcontroladores</option>
@@ -568,6 +561,10 @@
                       <option value="Sensores y Módulos">Sensores y Módulos</option>
                       <option value="__crear_categoria__">+ Crear nueva categoría…</option>
                     </select>
+                    <span class="ayuda-campo-pos">
+                      <i class="material-icons" aria-hidden="true">delete_sweep</i>
+                      <span>Para <strong>eliminar</strong> una categoría creada: botón «Crear desde cero» → sección <strong>Mis categorías creadas</strong>.</span>
+                    </span>
                     <div class="grupo-input-pos" id="grupo-nueva-categoria" style="margin:0.6rem 0 0;" hidden>
                       <label for="prod-categoria-nueva">Nombre de la nueva categoría *</label>
                       <input type="text" id="prod-categoria-nueva" class="input-pos" placeholder="Ej. Robótica Educativa" maxlength="40">
@@ -616,7 +613,6 @@
                       <option value="thermostat">Temperatura / Sensor térmico</option>
                     </select>
                   </div>
-                </div>
 
                 <p class="ayuda-campo-pos" style="margin:-0.35rem 0 0.9rem;">
                   <i class="material-icons" aria-hidden="true">info</i>
@@ -711,9 +707,6 @@
         <!-- VISTA D: CLIENTES Y PROVEEDORES -->
         <section class="vista-workspace animar-vista" data-vista="directorio" id="vista-directorio" style="display:none;">
           <div class="grid-directorio-pc" id="grid-directorio-pc">
-            <button type="button" class="solapa-panel-derecho oculto" id="btn-mostrar-panel-directorio" title="Mostrar panel de registro" aria-label="Mostrar panel de registro de clientes y proveedores">
-              <i class="material-icons" aria-hidden="true">view_column</i>
-            </button>
             <div class="panel-pos-caja">
               <div class="barra-superior-directorio">
                 <div>
