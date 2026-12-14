@@ -438,7 +438,10 @@
 
         <!-- VISTA C: INVENTARIO Y CATÁLOGO (CRUD COMPLETO) -->
         <section class="vista-workspace animar-vista" data-vista="catalogo" id="vista-catalogo" style="display:none;">
-          <div class="grid-catalogo-pc">
+          <div class="grid-catalogo-pc" id="grid-catalogo-pc">
+            <button type="button" class="solapa-panel-derecho oculto" id="btn-mostrar-panel-form-catalogo" title="Mostrar panel de creación/edición" aria-label="Mostrar panel de creación y edición de productos">
+              <i class="material-icons" aria-hidden="true">view_column</i>
+            </button>
 
             <!-- Columna izquierda: Vista previa + Tabla CRUD de Inventario -->
             <div style="display:flex;flex-direction:column;gap:1.25rem;">
@@ -513,10 +516,18 @@
 
             </div>
 
-            <!-- Columna derecha: Formulario Crear / Editar Producto -->
-            <div class="panel-pos-caja">
-              <span class="etiqueta-seccion" style="margin:0;">GESTIÓN DE INVENTARIO</span>
-              <h2 style="margin:0.2rem 0 1rem;font-size:1.25rem;" id="titulo-form-producto">Crear Nuevo Producto</h2>
+            <!-- Columna derecha: Formulario Crear / Editar Producto (ocultable) -->
+            <div class="panel-pos-caja" id="panel-form-catalogo">
+              <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:0.6rem;">
+                <div>
+                  <span class="etiqueta-seccion" style="margin:0;">GESTIÓN DE INVENTARIO</span>
+                  <h2 style="margin:0.2rem 0 1rem;font-size:1.25rem;" id="titulo-form-producto">Crear Nuevo Producto</h2>
+                </div>
+                <button type="button" class="btn-pos-secundario btn-pos-sm" id="btn-ocultar-panel-form-catalogo" title="Ocultar este panel para ver más catálogo" aria-label="Ocultar panel de creación y edición" style="flex:0 0 auto;">
+                  <i class="material-icons" style="font-size:1rem;" aria-hidden="true">chevron_right</i>
+                  <span>Ocultar panel</span>
+                </button>
+              </div>
 
               <form id="form-producto-pc" novalidate>
                 <div class="grupo-input-pos">
@@ -540,7 +551,16 @@
                       <option value="Laboratorio">Laboratorio</option>
                       <option value="Prototipado">Prototipado</option>
                       <option value="Sensores y Módulos">Sensores y Módulos</option>
+                      <option value="__crear_categoria__">+ Crear nueva categoría…</option>
                     </select>
+                    <div class="grupo-input-pos" id="grupo-nueva-categoria" style="margin:0.6rem 0 0;" hidden>
+                      <label for="prod-categoria-nueva">Nombre de la nueva categoría *</label>
+                      <input type="text" id="prod-categoria-nueva" class="input-pos" placeholder="Ej. Robótica Educativa" maxlength="40">
+                      <span class="ayuda-campo-pos">
+                        <i class="material-icons" aria-hidden="true">lock</i>
+                        <span>Solo el rol <strong>Gerente</strong> puede crear categorías. Las categorías existentes (plantillas) no se eliminan: la nueva se agrega a la lista.</span>
+                      </span>
+                    </div>
                   </div>
 
                   <div class="grupo-input-pos">
@@ -1507,6 +1527,10 @@
               <span id="label-valor-descuento">Cuánto descuento (%) *</span>
             </label>
             <input type="number" id="input-valor-descuento" class="input-pos celda-codigo" min="0" max="100" step="1" placeholder="Ej. 10">
+            <span class="ayuda-campo-pos">
+              <i class="material-icons" aria-hidden="true">lock</i>
+              <span>Descuentos de más del <strong>20%</strong> requieren permiso del rol <strong>Gerente</strong>.</span>
+            </span>
           </div>
 
           <div class="grupo-input-pos" style="margin-bottom:0;">

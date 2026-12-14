@@ -1103,6 +1103,13 @@
       if (typeof actualizarFormularioComponentes === 'function') {
         actualizarFormularioComponentes();
       }
+      const optCrearCategoria = document.querySelector('#prod-categoria option[value="__crear_categoria__"]');
+      if (optCrearCategoria) {
+        optCrearCategoria.disabled = !esGerente;
+        optCrearCategoria.title = esGerente
+          ? 'Crear una categoría nueva (se suma a las existentes)'
+          : 'Solo el rol Gerente puede crear categorías nuevas';
+      }
     }
 
     function sumarStockVariantes(variantes) {
@@ -1688,7 +1695,8 @@
       const formProdBox = document.getElementById('form-producto-pc');
       const btnNuevoProd = document.getElementById('btn-nuevo-producto');
       const btnEditarPrev = document.getElementById('btn-editar-preview-cat');
-      if (formProdBox) formProdBox.closest('.panel-pos-caja').style.display = perms.inventario ? '' : 'none';
+      permisoInventarioSesion = !!perms.inventario;
+      sincronizarVisibilidadPanelCatalogo();
       if (btnNuevoProd) btnNuevoProd.style.display = perms.inventario ? '' : 'none';
       if (btnEditarPrev) btnEditarPrev.style.display = perms.inventario ? '' : 'none';
 
@@ -2776,7 +2784,15 @@
       const prevTotal = document.getElementById('preview-desc-total');
 
       if (prevSub) prevSub.textContent = formatoCOP(subtotal);
-      if (prevMonto) prevMonto.textContent = '- ' + formatoCOP(res.monto) + ' (' + res.etiqueta + ')';
+      if (prevMonto) {
+        const pctPreview = tipoDescuentoDraft === 'porcentaje'
+          ? val
+          : (subtotal > 0 ? (val / subtotal) * 100 : 0);
+        const requiereGerenteDesc = pctPreview > 20 && !esGerenteActual();
+        prevMonto.textContent = '- ' + formatoCOP(res.monto) + ' (' + res.etiqueta + ')' +
+          (requiereGerenteDesc ? ' · requiere permiso del Gerente' : '');
+        prevMonto.style.color = requiereGerenteDesc ? '#ef4444' : '';
+      }
       if (prevTotal) prevTotal.textContent = formatoCOP(res.total);
 
       document.querySelectorAll('[data-preset-pct]').forEach(function (chip) {
@@ -2920,6 +2936,16 @@
         }
         if (tipoDescuentoDraft === 'fijo' && subtotal > 0 && valor > subtotal) {
           mostrarErrorModal('El descuento fijo no puede superar el subtotal (' + formatoCOP(subtotal) + ').');
+          return;
+        }
+        // Restricción: más del 20% de descuento exige permiso del Gerente
+        const pctEquivalenteDesc = tipoDescuentoDraft === 'porcentaje'
+          ? valor
+          : (subtotal > 0 ? (valor / subtotal) * 100 : 0);
+        if (pctEquivalenteDesc > 20 && !esGerenteActual()) {
+          mostrarErrorModal(
+            'Este descuento equivale al ' + Math.round(pctEquivalenteDesc) + '%. Los descuentos mayores al 20% requieren autorización del Gerente. Pide acceso a Gerencia o reduce el descuento.'
+          );
           return;
         }
         if (!motivoBase) {
@@ -3733,6 +3759,41 @@ function formatearMiles(num) {
     let productoEditandoSku = null;
     let variantesFormulario = [];
 
+    // --- Categorías personalizadas (Gerente): se SUMAN a las plantillas existentes ---
+    const STORAGE_KEY_CATEGORIAS_CUSTOM = 'elpuntotech_categorias_v1';
+    let categoriasPersonalizadas = (function () {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY_CATEGORIAS_CUSTOM) || '[]');
+        return Array.isArray(parsed) ? parsed.filter(function (c) { return typeof c === 'string' && c.trim(); }) : [];
+      } catch (e) { return []; }
+    })();
+    let ultimaCategoriaValida = '';
+
+    function asegurarOpcionesCategorias() {
+      const sel = document.getElementById('prod-categoria');
+      if (!sel) return;
+      sel.querySelectorAll('option[data-categoria-custom]').forEach(function (o) { o.remove(); });
+      const optCrear = sel.querySelector('option[value="__crear_categoria__"]');
+      categoriasPersonalizadas.forEach(function (nombreCategoria) {
+        const yaExiste = Array.from(sel.options).some(function (o) {
+          return o.value.toLowerCase() === String(nombreCategoria).toLowerCase();
+        });
+        if (yaExiste) return;
+        const opt = document.createElement('option');
+        opt.value = nombreCategoria;
+        opt.textContent = nombreCategoria;
+        opt.dataset.categoriaCustom = '1';
+        if (optCrear) sel.insertBefore(opt, optCrear);
+        else sel.appendChild(opt);
+      });
+    }
+
+    function guardarCategoriasPersonalizadas() {
+      try {
+        localStorage.setItem(STORAGE_KEY_CATEGORIAS_CUSTOM, JSON.stringify(categoriasPersonalizadas));
+      } catch (e) {}
+    }
+
     function actualizarMetricasCatalogo() {
       const metricaSku = document.getElementById('metrica-referencias-catalogo');
       if (metricaSku) {
@@ -3806,6 +3867,11 @@ function formatearMiles(num) {
       const stockInput = document.getElementById('prod-stock');
       const labelStock = document.getElementById('label-stock-producto');
       if (!categoria || !tipo || !config) return;
+
+      const grupoNuevaCategoria = document.getElementById('grupo-nueva-categoria');
+      if (grupoNuevaCategoria) {
+        grupoNuevaCategoria.hidden = categoria.value !== '__crear_categoria__';
+      }
 
       const esComponente = categoria.value === 'Componentes' || categoria.value === 'Microcontroladores';
       const esGerente = esGerenteActual();
@@ -3994,6 +4060,23 @@ function formatearMiles(num) {
       });
     }
 
+    if (categoriaProductoInput) {
+      categoriaProductoInput.addEventListener('change', function () {
+        if (categoriaProductoInput.value === '__crear_categoria__') {
+          if (!esGerenteActual()) {
+            categoriaProductoInput.value = ultimaCategoriaValida || 'Microcontroladores';
+            actualizarFormularioComponentes();
+            mostrarNotificacion('Solo el rol Gerente puede crear categorías nuevas.', 'lock');
+            return;
+          }
+          const inpNuevaCat = document.getElementById('prod-categoria-nueva');
+          if (inpNuevaCat) setTimeout(function () { inpNuevaCat.focus(); }, 50);
+        } else {
+          ultimaCategoriaValida = categoriaProductoInput.value;
+        }
+      });
+    }
+
     function seleccionarDetalleCatalogo(prod) {
       const iconoEl = document.getElementById('detalle-cat-icono');
       const nombreEl = document.getElementById('detalle-cat-nombre');
@@ -4043,7 +4126,18 @@ function formatearMiles(num) {
 
       document.getElementById('prod-sku').value = prod.id;
       document.getElementById('prod-nombre').value = prod.nombre;
-      document.getElementById('prod-categoria').value = prod.categoria;
+      const selCatCargar = document.getElementById('prod-categoria');
+      if (selCatCargar && !Array.from(selCatCargar.options).some(function (o) { return o.value === prod.categoria; })) {
+        const optCat = document.createElement('option');
+        optCat.value = prod.categoria;
+        optCat.textContent = prod.categoria;
+        optCat.dataset.categoriaCustom = '1';
+        const optCrearCat = selCatCargar.querySelector('option[value="__crear_categoria__"]');
+        if (optCrearCat) selCatCargar.insertBefore(optCat, optCrearCat);
+        else selCatCargar.appendChild(optCat);
+      }
+      selCatCargar.value = prod.categoria;
+      ultimaCategoriaValida = prod.categoria;
       document.getElementById('prod-icono').value = prod.icono;
       document.getElementById('prod-precio').value = prod.precio;
       document.getElementById('prod-stock').value = prod.stock;
@@ -4066,6 +4160,8 @@ function formatearMiles(num) {
       if (tituloForm) tituloForm.textContent = 'Crear Nuevo Producto';
       const inputSku = document.getElementById('prod-sku');
       if (inputSku) inputSku.value = generarSiguienteSku();
+      const selCatLimpiar = document.getElementById('prod-categoria');
+      if (selCatLimpiar) ultimaCategoriaValida = selCatLimpiar.value;
       variantesFormulario = [];
       renderizarVariantesFormulario();
       actualizarFormularioComponentes();
@@ -4171,6 +4267,7 @@ function formatearMiles(num) {
             return item.id === btn.dataset.editarProd;
           });
           if (encontrado) {
+            setPanelCatalogoOculto(false);
             seleccionarDetalleCatalogo(encontrado);
             cargarProductoEnFormulario(encontrado);
           }
@@ -4222,6 +4319,7 @@ function formatearMiles(num) {
     const btnNuevoProducto = document.getElementById('btn-nuevo-producto');
     if (btnNuevoProducto) {
       btnNuevoProducto.addEventListener('click', function () {
+        setPanelCatalogoOculto(false);
         limpiarFormProducto();
         const inputNombre = document.getElementById('prod-nombre');
         if (inputNombre) inputNombre.focus();
@@ -4235,6 +4333,7 @@ function formatearMiles(num) {
           mostrarNotificacion('Solo el rol Gerente puede crear variantes/componentes desde cero.', 'lock');
           return;
         }
+        setPanelCatalogoOculto(false);
         limpiarFormProducto();
         document.getElementById('prod-categoria').value = 'Componentes';
         document.getElementById('prod-tipo-componente').value = 'resistencia';
@@ -4247,13 +4346,56 @@ function formatearMiles(num) {
       });
     }
 
+    // --- Panel derecho del Catálogo ocultable (como el menú lateral) ---
+    let panelCatalogoOculto = (function () {
+      try { return localStorage.getItem('elpuntotech_panel_catalogo_oculto') === '1'; } catch (e) { return false; }
+    })();
+    let permisoInventarioSesion = false;
+
+    function sincronizarVisibilidadPanelCatalogo() {
+      const panel = document.getElementById('panel-form-catalogo');
+      const grid = document.getElementById('grid-catalogo-pc');
+      const btnMostrar = document.getElementById('btn-mostrar-panel-form-catalogo');
+      if (!panel) return;
+      const mostrar = permisoInventarioSesion && !panelCatalogoOculto;
+      panel.style.display = mostrar ? '' : 'none';
+      if (grid) grid.classList.toggle('panel-derecho-oculto', !mostrar);
+      if (btnMostrar) btnMostrar.classList.toggle('oculto', mostrar || !permisoInventarioSesion);
+    }
+
+    function setPanelCatalogoOculto(oculto) {
+      panelCatalogoOculto = !!oculto;
+      try {
+        localStorage.setItem('elpuntotech_panel_catalogo_oculto', panelCatalogoOculto ? '1' : '0');
+      } catch (e) {}
+      sincronizarVisibilidadPanelCatalogo();
+    }
+
+    const btnOcultarPanelCat = document.getElementById('btn-ocultar-panel-form-catalogo');
+    if (btnOcultarPanelCat) {
+      btnOcultarPanelCat.addEventListener('click', function () {
+        setPanelCatalogoOculto(true);
+        mostrarNotificacion('Panel de creación/edición oculto. Usa la solapa redonda para mostrarlo de nuevo.', 'view_column');
+      });
+    }
+    const btnMostrarPanelCat = document.getElementById('btn-mostrar-panel-form-catalogo');
+    if (btnMostrarPanelCat) {
+      btnMostrarPanelCat.addEventListener('click', function () {
+        setPanelCatalogoOculto(false);
+      });
+    }
+    sincronizarVisibilidadPanelCatalogo();
+
     const btnEditarPreviewCat = document.getElementById('btn-editar-preview-cat');
     if (btnEditarPreviewCat) {
       btnEditarPreviewCat.addEventListener('click', function () {
         const prod = productos.find(function (p) {
           return p.id === productoSeleccionadoSku;
         });
-        if (prod) cargarProductoEnFormulario(prod);
+        if (prod) {
+          setPanelCatalogoOculto(false);
+          cargarProductoEnFormulario(prod);
+        }
       });
     }
 
@@ -4264,19 +4406,47 @@ function formatearMiles(num) {
 
     const formProducto = document.getElementById('form-producto-pc');
     if (formProducto) {
+      asegurarOpcionesCategorias();
       limpiarFormProducto();
 
       formProducto.addEventListener('submit', function (e) {
         e.preventDefault();
         const sku = document.getElementById('prod-sku').value.trim().toUpperCase();
         const nombre = document.getElementById('prod-nombre').value.trim();
-        const categoria = document.getElementById('prod-categoria').value;
+        let categoria = document.getElementById('prod-categoria').value;
         const icono = document.getElementById('prod-icono').value;
         const precio = Number(document.getElementById('prod-precio').value);
         const stockInput = document.getElementById('prod-stock');
         const stockBase = parseInt(stockInput.value, 10);
         const descripcion = document.getElementById('prod-descripcion').value.trim();
         const tipoComponente = document.getElementById('prod-tipo-componente').value;
+
+        // Categoría nueva desde cero (Gerente): se suma a las plantillas, no las reemplaza
+        let categoriaCreadaDesdeCero = '';
+        if (categoria === '__crear_categoria__') {
+          if (!esGerenteActual()) {
+            mostrarNotificacion('Solo el rol Gerente puede crear categorías nuevas.', 'lock');
+            return;
+          }
+          const inpNuevaCat = document.getElementById('prod-categoria-nueva');
+          const nombreCategoriaNueva = inpNuevaCat ? inpNuevaCat.value.trim() : '';
+          if (nombreCategoriaNueva.length < 3) {
+            mostrarNotificacion('Escribe el nombre de la categoría nueva (mínimo 3 caracteres).', 'warning');
+            if (inpNuevaCat) inpNuevaCat.focus();
+            return;
+          }
+          const selCatSubmit = document.getElementById('prod-categoria');
+          const categoriaDuplicada = Array.from(selCatSubmit.options).some(function (o) {
+            return o.value !== '__crear_categoria__' && o.value.toLowerCase() === nombreCategoriaNueva.toLowerCase();
+          });
+          if (categoriaDuplicada) {
+            mostrarNotificacion('La categoría "' + nombreCategoriaNueva + '" ya existe en la lista.', 'warning');
+            return;
+          }
+          categoria = nombreCategoriaNueva;
+          categoriaCreadaDesdeCero = nombreCategoriaNueva;
+        }
+
         const variantes = variantesFormulario.map(function (variante) {
           const copia = Object.assign({}, variante);
           if (tipoComponente !== 'resistencia') copia.tolerancia = '';
@@ -4402,6 +4572,15 @@ function formatearMiles(num) {
           productos.unshift(datosProducto);
           productoSeleccionadoSku = datosProducto.id;
           mostrarNotificacion('Producto ' + datosProducto.id + ' agregado al catálogo', 'add_circle');
+        }
+
+        if (categoriaCreadaDesdeCero) {
+          if (!categoriasPersonalizadas.some(function (c) { return c.toLowerCase() === categoriaCreadaDesdeCero.toLowerCase(); })) {
+            categoriasPersonalizadas.push(categoriaCreadaDesdeCero);
+            guardarCategoriasPersonalizadas();
+          }
+          asegurarOpcionesCategorias();
+          mostrarNotificacion('Categoría "' + categoriaCreadaDesdeCero + '" creada y agregada a la lista', 'new_releases');
         }
 
         limpiarFormProducto();
@@ -5076,9 +5255,9 @@ const formConfigDian = document.getElementById('form-config-dian');
             '<div><span>Turno:</span><strong>' + escaparHTML(etiquetaTipoTurno(activo.tipoTurno)) + '</strong></div>' +
             '<div><span>Responsable (quién toma la caja):</span><strong>' + escaparHTML(activo.responsable) + '</strong></div>' +
             '<div><span>Apertura:</span><span class="celda-codigo">' + escaparHTML(activo.horaApertura) + '</span></div>' +
-            '<div><span>Base inicial:</span><span class="celda-codigo">' + formatoCOP(activo.baseInicial) + '</span></div>' +
-            '<div><span>Ventas en turno (' + activo.facturasCount + ' fac.):</span><span class="celda-codigo">' + formatoCOP(activo.ventasTotal) + '</span></div>' +
-            '<div style="border-top:1px dashed var(--border-subtle);padding-top:0.3rem;"><strong>Total esperado en caja:</strong><strong class="celda-codigo" style="color:var(--accent);">' + formatoCOP(esperado) + '</strong></div>';
+            '<div><span>Había en caja (base inicial):</span><span class="celda-codigo">' + formatoCOP(activo.baseInicial) + '</span></div>' +
+            '<div><span>Entró en el turno (' + activo.facturasCount + ' fac.):</span><span class="celda-codigo">' + formatoCOP(activo.ventasTotal) + '</span></div>' +
+            '<div style="border-top:1px dashed var(--border-subtle);padding-top:0.3rem;"><strong>Debería quedar en caja:</strong><strong class="celda-codigo" style="color:var(--accent);">' + formatoCOP(esperado) + '</strong></div>';
         }
       } else {
         badge.textContent = 'TURNO CERRADO';
@@ -5101,8 +5280,8 @@ const formConfigDian = document.getElementById('form-config-dian');
                 '<span class="badge-mono">' + escaparHTML(t.horaCierre) + '</span>' +
                 '</div>' +
                 '<div style="font-size:0.8rem;color:var(--text-secondary);">' +
-                'Base: ' + formatoCOP(t.baseInicial) + ' · Ventas: ' + formatoCOP(t.ventasTotal) +
-                ' · Contado: <strong>' + formatoCOP(t.efectivoContado) + '</strong>' +
+                'Había: ' + formatoCOP(t.baseInicial) + ' · Entró: ' + formatoCOP(t.ventasTotal) +
+                ' · Quedó (contado): <strong>' + formatoCOP(t.efectivoContado) + '</strong>' +
                 '</div>' +
                 '<div style="font-size:0.8rem;color:' + colorDif + ';font-weight:600;">' +
                 'Diferencia arqueo: ' + (t.diferencia >= 0 ? '+' : '') + formatoCOP(t.diferencia) +

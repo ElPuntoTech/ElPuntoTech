@@ -2814,3 +2814,39 @@ main[tabindex="-1"]:focus {
 .estado-vacio-productos { text-align: center; padding: 1.6rem 1rem; color: var(--text-secondary); font-size: 0.88rem; }
 .estado-vacio-productos .btn-pos-primario { margin-top: 0.7rem; }
 .avatar-circular-entidad img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+
+/* ===== Panel derecho ocultable (Catálogo) + botón de menú mejorado ===== */
+.grid-catalogo-pc { position: relative; }
+.grid-catalogo-pc.panel-derecho-oculto { grid-template-columns: 1fr; }
+.solapa-panel-derecho {
+  position: absolute;
+  top: 0.75rem;
+  right: 0;
+  z-index: 6;
+  width: 38px;
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--accent-contrast, #ffffff);
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+.solapa-panel-derecho:hover { transform: scale(1.08); }
+.solapa-panel-derecho.oculto { display: none; }
+
+/* Botón para colapsar el menú lateral: solapa circular pegada al borde derecho de su fila */
+.contenedor-toggle-sidebar { justify-content: flex-end; padding: 0.35rem 0.8rem 0.1rem; }
+.boton-colapsar-menu {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-input);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+.boton-colapsar-menu:hover { background-color: var(--accent); border-color: var(--accent); color: var(--accent-contrast, #ffffff); }
