@@ -23,7 +23,9 @@ La aplicación permite recorrer los principales flujos de un POS mediante datos 
 - **Acceso de demostración:** ingreso rápido con perfiles de empleado de caja, administrador y gerente.
 - **Facturación de mostrador:** búsqueda de productos por nombre, SKU o categoría; selección de variantes cuando están disponibles; carrito, cantidades, descuentos porcentuales o fijos, motivo del descuento y resumen de totales.
 - **Inventario y catálogo:** consulta, búsqueda, creación, edición y eliminación de productos, con SKU, categoría, precio, existencias, icono y descripción.
-- **Componentes electrónicos:** el catálogo contempla productos con variantes. Por ejemplo, las resistencias pueden distinguirse por valor y tolerancia; el precio y el stock se gestionan según los datos de demostración.
+- **Componentes electrónicos:** el catálogo contempla productos con variantes. Por ejemplo, las resistencias pueden distinguirse por valor y tolerancia; el precio y el stock se gestionan según los datos de demostración. Cuando no existe la variante o componente buscado, el rol **Gerente** puede crearlo desde cero (tipo de componente —resistencia, capacitor, diodo, transistor, microcontrolador u otro—, referencia y stock por variante) y elegir su ícono en el selector visual de la librería del proyecto; los demás roles ven esos controles bloqueados.
+- **Analíticas y facturas:** pestaña dedicada con KPIs del período, gráfica de ventas (por día u hora), distribución por método de pago, ranking de productos más vendidos (unidades e ingresos) y filtros por período, producto y búsqueda de factura. Incluye la gestión de facturas recientes: ver el comprobante, anular (devuelve el stock y excluye la venta de las métricas) y eliminar facturas anuladas. El inicio conserva una preview rápida (ventas del turno, facturas emitidas y producto más vendido). Las facturas pagadas se registran en `localStorage` y las métricas se recalculan al pagar, anular o refrescar.
+- **Roles, colaboradores y turnos:** los roles son editables (nombre y permisos). La ficha de colaborador registra nombre, puesto/cargo, documento, usuario, fecha de inicio obligatoria, foto opcional (recorte circular con zoom) y descripción opcional. El control de caja registra el tipo de turno (día/noche, preseleccionado según la hora) y quién lo toma.
 - **Clientes y proveedores:** consulta, filtrado, creación, edición y eliminación de registros.
 - **Panel y opciones:** navegación por las vistas del POS, indicadores de demostración y paneles de configuración visuales.
 - **Páginas informativas:** contexto del proyecto, misión y visión, objetivos, identidad de marca, avances y documentación, accesibilidad y contacto.
@@ -62,7 +64,8 @@ Las credenciales están visibles en la propia aplicación y **no deben utilizars
 2. Busca un producto, agrégalo al comprobante y prueba la cantidad y los descuentos.
 3. Abre **Inventario y Catálogo** para revisar o modificar un producto de ejemplo.
 4. Explora **Clientes y Proveedores** para gestionar registros del directorio.
-5. Usa **Información** en el menú lateral para visitar las páginas del proyecto y consultar los PDF de avances.
+5. Entra con **Gerente General**, crea un componente desde cero en Inventario (con ícono del selector visual), véndelo en Facturación y revisa su impacto en **Analíticas**; allí también puedes anular esa factura.
+6. Usa **Información** en el menú lateral para visitar las páginas del proyecto y consultar los PDF de avances.
 
 ## Páginas del proyecto
 
@@ -115,8 +118,8 @@ Las páginas HTML cargan `js/theme.js` y `js/app.js`. `app.js` contiene actualme
 - HTML semántico, CSS y JavaScript nativo.
 - No hay `package.json`, proceso de build ni framework de frontend configurado.
 - Google Fonts y Material Icons se cargan desde servicios externos.
-- El estado de productos, contactos, carrito y ventas se mantiene en memoria durante la sesión de la página; al recargar, vuelve a los datos iniciales.
-- El tema, el estado del menú lateral y las preferencias de accesibilidad se guardan en `localStorage`. La sesión demo se mantiene en `sessionStorage`.
+- El estado de productos, contactos y carrito se mantiene en memoria durante la sesión de la página; al recargar, vuelve a los datos iniciales.
+- El registro de facturas pagadas/anuladas, los roles y colaboradores, los turnos de caja, la identidad de empresa y las impresoras configuradas se guardan en `localStorage` de este navegador (en una primera visita se siembran facturas demo recientes para que Analíticas tenga datos). El tema, el estado del menú lateral y las preferencias de accesibilidad también usan `localStorage`; la sesión demo se mantiene en `sessionStorage`.
 - No hay backend, API, base de datos, autenticación/autorización real, integración con pasarela de pago, envío a la DIAN ni impresión física.
 - Los perfiles y permisos que muestra la pantalla de acceso son ilustrativos; no protegen los módulos con controles de seguridad.
 - La interfaz está planteada para escritorio; no se ofrece una experiencia móvil específica.

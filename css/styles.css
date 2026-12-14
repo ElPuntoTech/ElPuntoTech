@@ -2630,3 +2630,187 @@ main[tabindex="-1"]:focus {
     margin: 0 !important;
   }
 }
+
+/* ===== Analíticas, facturas, selector de íconos y pulido (puntos 4-6) ===== */
+.preview-analiticas-inicio {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-top: 1.1rem;
+}
+.ana-filtros-panel {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0.85rem;
+  margin-bottom: 1.25rem;
+}
+.ana-grid-graficas {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr);
+  gap: 1.25rem;
+}
+@media (max-width: 980px) {
+  .ana-grid-graficas { grid-template-columns: 1fr; }
+}
+.ana-grafica-barras {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.45rem;
+  height: 195px;
+  padding: 0.6rem 0.2rem 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.ana-leyenda-pagos .celda-codigo { white-space: nowrap; }
+.ana-barra-col {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.3rem;
+  height: 100%;
+}
+.ana-barra-valor {
+  font-size: 0.68rem;
+  font-family: "JetBrains Mono", monospace;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+.ana-barra {
+  width: 100%;
+  max-width: 44px;
+  min-height: 3px;
+  border-radius: 5px 5px 0 0;
+  background: var(--accent);
+  transition: height 0.35s ease;
+}
+.ana-barra.etiqueta-alta { background: var(--accent-hover, var(--accent)); }
+.ana-barra-etiqueta {
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  padding-bottom: 0.35rem;
+}
+.ana-donut-wrap {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  flex-wrap: wrap;
+}
+.ana-donut {
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+  background: var(--border-subtle);
+  position: relative;
+}
+.ana-donut::after {
+  content: "";
+  position: absolute;
+  inset: 18px;
+  border-radius: 50%;
+  background: var(--bg-card);
+}
+.ana-leyenda-pagos { display: flex; flex-direction: column; gap: 0.4rem; font-size: 0.8rem; flex: 1; min-width: 150px; }
+.ana-leyenda-pagos .celda-codigo { font-size: 0.78rem; }
+.ana-leyenda-pagos .fila { display: flex; align-items: center; gap: 0.5rem; justify-content: space-between; }
+.ana-leyenda-pagos .muestra { width: 12px; height: 12px; border-radius: 3px; flex: 0 0 auto; }
+.ana-top-lista { display: flex; flex-direction: column; gap: 0.65rem; }
+.ana-top-fila {
+  display: grid;
+  grid-template-columns: 34px minmax(150px, 1fr) minmax(120px, 1.4fr) auto;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.55rem 0.7rem;
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+}
+.ana-top-pos {
+  font-family: "JetBrains Mono", monospace;
+  font-weight: 700;
+  color: var(--accent);
+  text-align: center;
+}
+.ana-top-barra-bg { height: 8px; border-radius: 99px; background: var(--border-subtle); overflow: hidden; }
+.ana-top-barra { height: 100%; background: var(--accent); border-radius: 99px; transition: width 0.35s ease; }
+.ana-top-datos { font-size: 0.8rem; color: var(--text-secondary); text-align: right; white-space: nowrap; }
+@media (max-width: 760px) {
+  .ana-top-fila { grid-template-columns: 28px 1fr auto; }
+  .ana-top-barra-bg { display: none; }
+}
+.badge-estado-factura { font-size: 0.72rem; padding: 0.18rem 0.5rem; border-radius: 99px; font-weight: 700; white-space: nowrap; }
+.badge-estado-factura.emitida { background: rgba(16, 185, 129, 0.16); color: #059669; }
+.badge-estado-factura.anulada { background: rgba(239, 68, 68, 0.14); color: #dc2626; text-decoration: line-through; }
+.acciones-factura { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+.ana-estado-vacio {
+  text-align: center;
+  padding: 1.6rem 1rem;
+  color: var(--text-secondary);
+  background: var(--bg-input);
+  border: 1px dashed var(--border-subtle);
+  border-radius: 8px;
+  margin-top: 0.85rem;
+}
+.ana-estado-vacio .material-icons { font-size: 2rem; color: var(--accent); }
+.ana-estado-vacio p { margin: 0.45rem 0 0.15rem; font-weight: 600; color: var(--text-primary); }
+.ana-estado-vacio span { font-size: 0.82rem; }
+
+/* Selector visual de íconos (solo Gerente) */
+.selector-iconos-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(58px, 1fr));
+  gap: 0.45rem;
+}
+.btn-icono-picker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.5rem 0.2rem 0.4rem;
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+.btn-icono-picker .material-icons { font-size: 1.45rem; }
+.btn-icono-picker .etiqueta-icono { font-size: 0.62rem; line-height: 1.15; text-align: center; }
+.btn-icono-picker:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.btn-icono-picker.seleccionado {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(56, 189, 248, 0.14);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.btn-icono-picker:disabled { opacity: 0.45; cursor: not-allowed; }
+.ayuda-campo-pos {
+  display: flex; align-items: center; gap: 0.35rem;
+  font-size: 0.76rem; color: var(--text-secondary); margin-top: 0.45rem; line-height: 1.4;
+}
+.ayuda-campo-pos .material-icons { font-size: 0.95rem; }
+.panel-crear-desde-cero {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 0.9rem; flex-wrap: wrap;
+  padding: 0.85rem 0.95rem;
+  margin-bottom: 1rem;
+  background: var(--bg-input);
+  border: 1px dashed var(--accent);
+  border-radius: 8px;
+}
+.restriccion-gerente-texto {
+  display: inline-flex; align-items: center; gap: 0.3rem;
+  font-size: 0.78rem; color: var(--accent); font-weight: 600; margin-top: 0.35rem;
+}
+.restriccion-gerente-texto .material-icons { font-size: 0.95rem; }
+.panel-crear-desde-cero.restringido { border-color: var(--border-subtle); opacity: 0.75; }
+.estado-vacio-productos { text-align: center; padding: 1.6rem 1rem; color: var(--text-secondary); font-size: 0.88rem; }
+.estado-vacio-productos .btn-pos-primario { margin-top: 0.7rem; }
+.avatar-circular-entidad img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
