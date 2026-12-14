@@ -1185,6 +1185,25 @@ html.dark .tarjeta-bienvenida-hero {
   gap: 0.35rem;
 }
 
+.input-cantidad-ticket {
+  width: 72px;
+  height: 34px;
+  padding: 0 0.4rem;
+  text-align: center;
+  font-size: 0.95rem;
+  font-weight: 700;
+  background-color: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  color: var(--text-primary);
+}
+
+.input-cantidad-ticket:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-ring, rgba(56, 189, 248, 0.18));
+}
+
 .btn-mini-cant {
   width: 24px;
   height: 24px;
@@ -2936,8 +2955,11 @@ main[tabindex="-1"]:focus {
   }
   html.sidebar-colapsado .enlace-sub-lateral span { display: inline; }
   .pie-sidebar { flex: 0 0 auto; padding: 0.4rem; border-top: none; margin-top: 0; display: flex; flex-direction: row; align-items: center; gap: 0.35rem; }
-  .fila-producto-pos { flex-wrap: wrap; }
+  .fila-producto-pos { display: flex; flex-wrap: wrap; }
   .fila-producto-pos .datos-producto-pos { flex: 1 1 160px; min-width: 0; }
+  .avatar-circular-entidad { flex: 0 0 auto; }
+  .fila-entidad-pc { flex-wrap: wrap; }
+  .info-entidad-izq { min-width: 0; flex: 1 1 200px; }
   .boton-salir-sidebar { width: auto; white-space: nowrap; min-height: 44px; padding: 0 0.7rem; }
   .topbar-pc { height: auto; min-height: var(--topbar-height); flex-wrap: wrap; padding: 0.5rem 0.75rem; gap: 0.35rem 0.6rem; }
   .contenido-workspace { padding: 1rem 0.75rem 2rem; }
@@ -2962,7 +2984,57 @@ main[tabindex="-1"]:focus {
 }
 
 @media (max-width: 640px) {
+  /* Barra superior en dos filas: marca + sesión arriba, navegación deslizable abajo */
+  .barra-lateral { flex-wrap: wrap; }
+  .cabecera-sidebar { order: 1; }
+  .pie-sidebar { order: 2; margin-left: auto; }
+  .nav-lateral { order: 3; flex-basis: 100%; }
+  .bloque-desplegable-lateral { position: static; }
+  .submenu-lateral { left: 0.5rem; right: 0.5rem; top: 100%; width: auto; }
   .subtitulo-marca-sidebar { display: none; }
+  .tarjeta-metrica-pc { padding: 0.9rem; }
+  .tarjeta-metrica-pc .valor { font-size: 1.12rem; }
+  .ana-donut-wrap { flex-direction: column; align-items: flex-start; }
+  .ana-leyenda-pagos { width: 100%; }
+  .ana-barra-valor { font-size: 0.6rem; }
+  /* Tabla de facturas como tarjetas en móvil (sin scroll horizontal) */
+  .tabla-responsiva { min-width: 0 !important; }
+  .tabla-responsiva thead { display: none; }
+  .tabla-responsiva tr {
+    display: block;
+    background: var(--bg-input);
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    margin-bottom: 0.65rem;
+    padding: 0.45rem 0.8rem;
+  }
+  .tabla-responsiva td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    border-bottom: 1px dashed var(--border-subtle);
+    padding: 0.45rem 0;
+    text-align: right;
+  }
+  .tabla-responsiva td:last-child { border-bottom: none; }
+  .tabla-responsiva td::before {
+    content: attr(data-label);
+    font-weight: 700;
+    color: var(--text-secondary);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    text-align: left;
+    flex: 0 0 auto;
+  }
+  .tabla-responsiva td[data-label=""]::before { content: none; }
+  .grid-tres-columnas { grid-template-columns: 1fr; }
+  .grid-cuatro-columnas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .acciones-inferiores-factura { grid-template-columns: 1fr; }
+  .tarjeta-seccion { padding: 1.25rem; }
+  .titulo-seccion { font-size: 1.5rem; }
+  .visor-pdf-frame { height: 340px; }
   .boton-salir-sidebar span { display: none; }
   .grid-accesos-rapidos-pc { grid-template-columns: 1fr 1fr; gap: 0.7rem; }
   .titulo-bienvenida-sistema { font-size: 1.65rem; }
