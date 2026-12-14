@@ -2947,6 +2947,14 @@ function formatearMiles(num) {
       window.print();
     });
 
+    if (modalFacturaImp) {
+      modalFacturaImp.addEventListener('click', function (e) {
+        if (e.target === modalFacturaImp) {
+          modalFacturaImp.classList.add('oculto');
+        }
+      });
+    }
+
     const btnImprimir = document.getElementById('btn-imprimir-ticket');
     if (btnImprimir) {
       btnImprimir.addEventListener('click', function () {
@@ -2957,18 +2965,36 @@ function formatearMiles(num) {
           mostrarNotificacion('Agrega al menos un producto para previsualizar la factura', 'info');
           return;
         }
-        const selTipo = document.getElementById('select-tipo-impresion-factura');
-        const tipo = selTipo ? selTipo.value : 'tirilla';
+
+        let datosPreview = ultimaFacturaEmitida;
+        if (carritoFactura.length > 0) {
+          const subtotal = carritoFactura.reduce(function (acc, i) {
+            return acc + i.precio * i.cantidad;
+          }, 0);
+          const descObj = calcularDescuentoFactura(subtotal, descuentoTipo, descuentoValor);
+          const selPago = document.getElementById('select-metodo-pago');
+          const inpRecibido = document.getElementById('input-monto-recibido');
+          datosPreview = {
+            consecutivo: consecutivoFactura,
+            fecha: new Date(),
+            cliente: obtenerDatosClienteSeleccionado(),
+            items: JSON.parse(JSON.stringify(carritoFactura)),
+            descuentoMonto: descObj.monto,
+            metodoPago: selPago ? selPago.value : 'efectivo',
+            montoRecibido: Number(inpRecibido ? inpRecibido.value : 0) || 0
+          };
+        }
+
         const impId = estadoImpresoras.asignacion[tipo];
         const impObj = obtenerImpresoraPorId(impId);
         const etiquetaTipo = tipo === 'tirilla' ? 'Tirilla POS' : 'Factura Estándar';
         const destinoTexto = impObj ? impObj.nombre : 'Diálogo del sistema operativo';
 
+        abrirVistaPreviaFactura(datosPreview, tipo);
         mostrarNotificacion(
-          'Imprimiendo (' + etiquetaTipo + ') en: ' + destinoTexto,
+          'Vista previa (' + etiquetaTipo + ') · Destino: ' + destinoTexto,
           'print'
         );
-        window.print();
       });
     }
 
