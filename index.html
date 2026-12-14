@@ -71,6 +71,9 @@
             <span>Cambio / Recuperar contraseña</span>
           </button>
         </div>
+        <div class="nota-ayuda-login" id="caja-info-ayuda-login">
+          Selecciona un perfil de la tabla derecha o ingresa con clave <code>1234</code>.
+        </div>
       </div>
 
       <!-- Tarjeta derecha: Tabla de Cuentas Demo para ingreso rápido -->
@@ -216,8 +219,10 @@
           <span>ElPuntoTech / <strong id="ruta-actual-topbar">Inicio / Bienvenida del Sistema</strong></span>
         </div>
         <div class="controles-topbar">
-          <div class="chip-usuario-topbar">
-            <i class="material-icons" aria-hidden="true">account_circle</i>
+          <div class="chip-usuario-topbar" id="chip-usuario-topbar" title="Ir a editar perfil">
+            <span class="avatar-usuario-chip" id="topbar-usuario-avatar">
+              <i class="material-icons" aria-hidden="true">account_circle</i>
+            </span>
             <span id="topbar-usuario-nombre">Invitado Demo</span>
             <span class="rol-badge-topbar" id="topbar-usuario-rol">PC</span>
           </div>
@@ -247,9 +252,9 @@
               </p>
 
               <div class="barra-acciones-bienvenida">
-                <button type="button" class="btn-pos-primario btn-accion-hero-grande" data-nav-vista="facturacion">
+                <button type="button" class="btn-pos-secundario btn-accion-hero-grande" id="btn-hero-turnos-caja">
                   <i class="material-icons" aria-hidden="true">point_of_sale</i>
-                  <span>Empieza a facturar</span>
+                  <span>Turnos y caja</span>
                 </button>
                 <button type="button" class="btn-pos-secundario btn-accion-hero-grande" data-nav-vista="opciones">
                   <i class="material-icons" aria-hidden="true">settings</i>
@@ -289,8 +294,8 @@
               <span class="valor" id="metrica-referencias-catalogo">6 SKU</span>
             </div>
             <div class="tarjeta-metrica-pc">
-              <span class="etiqueta">Estado de impresora</span>
-              <span class="valor" style="color:var(--accent);font-size:1.15rem;">POS-80 Lista</span>
+              <span class="etiqueta">Impresora Tirilla (POS)</span>
+              <span class="valor" id="metrica-estado-impresora" style="color:var(--accent);font-size:1.05rem;">POS-80 Lista</span>
             </div>
           </div>
         </section>
@@ -371,6 +376,17 @@
                   <span>TOTAL</span>
                   <span id="factura-total">$ 0</span>
                 </div>
+              </div>
+              
+              <div class="grupo-input-pos" style="margin-bottom:0;">
+                <label for="select-tipo-impresion-factura">
+                  <i class="material-icons" aria-hidden="true">print</i>
+                  <span>Destino de impresión</span>
+                </label>
+                <select id="select-tipo-impresion-factura" class="input-pos">
+                  <option value="tirilla">Tirilla POS · Térmica POS-80mm USB</option>
+                  <option value="documento">Factura Estándar (Carta/A4) · Sin asignar</option>
+                </select>
               </div>
 
               <div class="acciones-inferiores-factura">
@@ -709,10 +725,54 @@
             </button>
           </div>
 
-          <!-- Subpanel 1: DIAN y Empresa -->
+          <!-- Subpanel 1: Identidad de Empresa (.tech editable) y DIAN -->
           <div class="tarjeta-seccion subpanel-opcion-pc" id="subpanel-dian">
-            <h3 style="margin:0 0 1rem;">Datos Empresariales y Resolución DIAN</h3>
-            <form id="form-config-dian" class="grid-dos-columnas" style="margin-bottom:0;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:1rem;">
+              <div>
+                <span class="etiqueta-seccion" style="margin:0;">PLANTILLA .TECH EDITABLE · GITHUB PAGES</span>
+                <h3 style="margin:0.2rem 0 0;">Identidad de Empresa y Datos DIAN</h3>
+              </div>
+              <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+                <button type="button" class="btn-pos-secundario btn-pos-sm" id="btn-exportar-respaldo">
+                  <i class="material-icons" style="font-size:1rem;">download</i>Exportar JSON
+                </button>
+                <label class="btn-pos-secundario btn-pos-sm" style="cursor:pointer;margin:0;">
+                  <i class="material-icons" style="font-size:1rem;">upload</i>Importar JSON
+                  <input type="file" id="input-importar-respaldo" accept="application/json,.json" hidden>
+                </label>
+              </div>
+            </div>
+
+            <div class="tarjeta-identidad-empresa-editor">
+              <div class="preview-logo-empresa-box">
+                <img id="preview-logo-empresa" src="img/logo-elpuntotech.svg" alt="Logo de empresa">
+              </div>
+              <div style="flex:1;min-width:220px;">
+                <strong style="display:block;font-size:0.95rem;color:var(--text-primary);">Logo / Isotipo de la Empresa</strong>
+                <span style="display:block;font-size:0.82rem;color:var(--text-secondary);margin:0.2rem 0 0.7rem;">
+                  Personaliza la plantilla <code>.tech</code> con el logotipo de tu negocio (recorte circular con zoom y compresión automática).
+                </span>
+                <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+                  <label class="btn-pos-primario btn-pos-sm" style="cursor:pointer;margin:0;">
+                    <i class="material-icons" style="font-size:1rem;">add_photo_alternate</i>Subir / Editar logo
+                    <input type="file" id="input-logo-empresa" accept="image/*" hidden>
+                  </label>
+                  <button type="button" class="btn-pos-secundario btn-pos-sm" id="btn-reset-logo-empresa">
+                    <i class="material-icons" style="font-size:1rem;">restart_alt</i>Restaurar .tech
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <form id="form-config-dian" class="grid-dos-columnas" style="margin-bottom:0;margin-top:1.1rem;">
+              <div class="grupo-input-pos">
+                <label for="cfg-nombre-marca">Nombre de la Empresa (Marca visible) *</label>
+                <input type="text" id="cfg-nombre-marca" class="input-pos" value="ElPuntoTech" placeholder="Ej. TecnoValle POS">
+              </div>
+              <div class="grupo-input-pos">
+                <label for="cfg-slogan-marca">Eslogan / Subtítulo del Comercio</label>
+                <input type="text" id="cfg-slogan-marca" class="input-pos" value="Control preciso y tecnología inteligente para tu punto de venta.">
+              </div>
               <div class="grupo-input-pos">
                 <label for="cfg-razon">Razón Social</label>
                 <input type="text" id="cfg-razon" class="input-pos" value="ElPuntoTech Electrónica S.A.S.">
@@ -725,66 +785,312 @@
                 <label for="cfg-dir">Dirección Punto de Venta</label>
                 <input type="text" id="cfg-dir" class="input-pos" value="Calle 26 # 24-18, Tuluá, Valle del Cauca">
               </div>
-              <div class="grupo-input-pos">
-                <label for="cfg-impresora">Impresora Principal de Mostrador</label>
-                <select id="cfg-impresora" class="input-pos">
-                  <option>Térmica POS-80mm USB (Mostrador 01)</option>
-                  <option>Impresora Almacén / Despacho</option>
-                </select>
+              <div class="grupo-input-pos" style="grid-column:1 / -1;">
+                <div class="panel-gestor-impresoras">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;flex-wrap:wrap;margin-bottom:0.65rem;">
+                    <div>
+                      <strong style="display:block;font-size:0.95rem;color:var(--text-primary);">Impresoras Conectadas y Asignación por Tipo</strong>
+                      <span style="font-size:0.8rem;color:var(--text-secondary);">Asigna cada impresora disponible a <strong>Tirilla POS</strong> o <strong>Factura Estándar (Carta/A4)</strong>.</span>
+                    </div>
+                    <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
+                      <button type="button" class="btn-pos-secundario btn-pos-sm" id="btn-detectar-impresoras">
+                        <i class="material-icons" style="font-size:1rem;">refresh</i>Detectar / Puente local
+                      </button>
+                      <button type="button" class="btn-pos-secundario btn-pos-sm" id="btn-detectar-usb-impresora">
+                        <i class="material-icons" style="font-size:1rem;">usb</i>Buscar USB
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Banner de estado del entorno estático / navegador -->
+                  <div class="aviso-entorno-impresoras" id="banner-estado-impresoras" role="status">
+                    <i class="material-icons" aria-hidden="true">info</i>
+                    <span id="texto-estado-impresoras">
+                      Entorno web estático: por seguridad, el navegador no lee automáticamente las impresoras del sistema operativo. Puedes usar el puente local, vincular por USB, registrarlas manualmente o imprimir con el diálogo del sistema.
+                    </span>
+                  </div>
+
+                  <!-- Asignación de los 2 tipos contemplados en el flujo POS -->
+                  <div class="grid-dos-columnas" style="margin:0.85rem 0;gap:0.75rem;">
+                    <div class="grupo-input-pos" style="margin-bottom:0;">
+                      <label for="cfg-impresora-tirilla">
+                        <i class="material-icons" aria-hidden="true">receipt</i>
+                        <span>Tipo 1: Impresora de Tirilla (58mm / 80mm)</span>
+                      </label>
+                      <select id="cfg-impresora-tirilla" class="input-pos"></select>
+                    </div>
+                    <div class="grupo-input-pos" style="margin-bottom:0;">
+                      <label for="cfg-impresora-documento">
+                        <i class="material-icons" aria-hidden="true">description</i>
+                        <span>Tipo 2: Factura Estándar (Carta / A4 / PDF)</span>
+                      </label>
+                      <select id="cfg-impresora-documento" class="input-pos"></select>
+                    </div>
+                  </div>
+
+                  <!-- Alta manual de impresora disponible -->
+                  <div class="fila-alta-manual-impresora">
+                    <input type="text" id="input-nueva-impresora-nombre" class="input-pos" placeholder="Nombre de impresora (ej. Epson TM-T20III o HP LaserJet)">
+                    <select id="select-nueva-impresora-conexion" class="input-pos" style="max-width:175px;">
+                      <option value="Manual / SO">Manual / Sistema</option>
+                      <option value="USB Directo">USB</option>
+                      <option value="Red / IP">Red / IP</option>
+                      <option value="Bluetooth">Bluetooth</option>
+                    </select>
+                    <button type="button" class="btn-pos-secundario btn-pos-sm" id="btn-agregar-impresora-manual">
+                      <i class="material-icons" style="font-size:1rem;">add</i>Agregar
+                    </button>
+                  </div>
+
+                  <!-- Listado de impresoras registradas/detectadas -->
+                  <div class="lista-impresoras-registradas" id="lista-impresoras-registradas"></div>
+                </div>
               </div>
-              <div style="grid-column:1 / -1;">
+              <div style="grid-column:1 / -1;display:flex;gap:0.75rem;flex-wrap:wrap;">
                 <button type="submit" class="btn-pos-primario">
-                  <i class="material-icons" style="font-size:1.05rem;">save</i>Guardar Configuración
+                  <i class="material-icons" style="font-size:1.05rem;">save</i>Guardar Identidad y Configuración
+                </button>
+                <button type="button" class="btn-pos-secundario" id="btn-restaurar-marca-default">
+                  Restaurar plantilla ElPuntoTech
                 </button>
               </div>
             </form>
           </div>
 
-          <!-- Subpanel 2: Roles -->
-          <div class="tarjeta-seccion subpanel-opcion-pc" id="subpanel-roles" style="display:none;">
-            <h3 style="margin:0 0 1rem;">Matriz de Roles y Permisos del Sistema</h3>
-            <table class="tabla-pos">
-              <thead>
-                <tr>
-                  <th>Rol</th>
-                  <th>Facturación</th>
-                  <th>Inventario</th>
-                  <th>Clientes / Proveedores</th>
-                  <th>Reportes y DIAN</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td><strong>Empleado de Caja</strong></td>
-                  <td>Permitido</td>
-                  <td>Solo consulta</td>
-                  <td>Registro de clientes</td>
-                  <td>Restringido</td>
-                </tr>
-                <tr>
-                  <td><strong>Administrador</strong></td>
-                  <td>Permitido</td>
-                  <td>Control total</td>
-                  <td>Control total</td>
-                  <td>Auditoría ventas</td>
-                </tr>
-                <tr>
-                  <td><strong>Gerente General</strong></td>
-                  <td>Permitido</td>
-                  <td>Control total</td>
-                  <td>Control total</td>
-                  <td>Control total</td>
-                </tr>
-              </tbody>
-            </table>
+          <!-- Subpanel 2: Roles Editables, Ficha de Colaboradores y Control de Turnos/Caja -->
+          <div class="subpanel-opcion-pc" id="subpanel-roles" style="display:none;">
+            <!-- Bloque 1: Matriz de Roles Editable -->
+            <div class="tarjeta-seccion">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:1rem;">
+                <div>
+                  <span class="etiqueta-seccion" style="margin:0;">PERMISOS DEL SISTEMA · ENFORCEMENT ACTIVO</span>
+                  <h3 style="margin:0.2rem 0 0;">Matriz de Roles y Permisos Editables</h3>
+                </div>
+                <button type="button" class="btn-pos-primario btn-pos-sm" id="btn-nuevo-rol">
+                  <i class="material-icons" style="font-size:1rem;">add</i>Nuevo Rol
+                </button>
+              </div>
+
+              <div style="overflow-x:auto;">
+                <table class="tabla-pos" aria-label="Tabla de roles editables">
+                  <thead>
+                    <tr>
+                      <th>Rol</th>
+                      <th style="text-align:center;">Facturación</th>
+                      <th style="text-align:center;">Inventario (CRUD)</th>
+                      <th style="text-align:center;">Clientes/Prov.</th>
+                      <th style="text-align:center;">DIAN/Reportes</th>
+                      <th style="text-align:center;">Personal/Roles</th>
+                      <th>Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tabla-roles-editables"></tbody>
+                </table>
+              </div>
+
+              <!-- Formulario inline Crear/Editar Rol -->
+              <form id="form-rol-pc" class="caja-form-inline-pos oculto" style="margin-top:1.1rem;" novalidate>
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.85rem;">
+                  <strong id="titulo-form-rol" style="color:var(--text-primary);font-size:0.95rem;">Crear Nuevo Rol</strong>
+                  <button type="button" class="boton-cerrar-modal" id="btn-cerrar-form-rol" aria-label="Cerrar formulario de rol">
+                    <i class="material-icons" style="font-size:1rem;">close</i>
+                  </button>
+                </div>
+                <div class="grid-dos-columnas" style="margin-bottom:0.75rem;">
+                  <div class="grupo-input-pos" style="margin-bottom:0;">
+                    <label for="rol-nombre">Nombre del rol *</label>
+                    <input type="text" id="rol-nombre" class="input-pos" placeholder="Ej. Supervisor de Turno">
+                  </div>
+                  <div class="grupo-input-pos" style="margin-bottom:0;">
+                    <label for="rol-descripcion">Descripción breve</label>
+                    <input type="text" id="rol-descripcion" class="input-pos" placeholder="Ej. Apoyo en caja y arqueos">
+                  </div>
+                </div>
+                <div class="grid-permisos-rol">
+                  <label class="check-permiso-pill"><input type="checkbox" id="perm-facturacion" checked><span>Facturación POS</span></label>
+                  <label class="check-permiso-pill"><input type="checkbox" id="perm-inventario"><span>Inventario (Crear/Editar/Borrar)</span></label>
+                  <label class="check-permiso-pill"><input type="checkbox" id="perm-directorio" checked><span>Clientes y Proveedores</span></label>
+                  <label class="check-permiso-pill"><input type="checkbox" id="perm-reportes"><span>DIAN y Reportes</span></label>
+                  <label class="check-permiso-pill"><input type="checkbox" id="perm-personal"><span>Roles, Colaboradores y Turnos</span></label>
+                </div>
+                <div style="display:flex;gap:0.5rem;justify-content:flex-end;margin-top:0.85rem;">
+                  <button type="button" class="btn-pos-secundario btn-pos-sm" id="btn-cancelar-rol">Cancelar</button>
+                  <button type="submit" class="btn-pos-primario btn-pos-sm">
+                    <i class="material-icons" style="font-size:1rem;">save</i>Guardar Rol
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <!-- Bloque 2: Ficha de Colaboradores -->
+            <div class="tarjeta-seccion">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:1rem;">
+                <div>
+                  <span class="etiqueta-seccion" style="margin:0;">EQUIPO DE TRABAJO Y ACCESOS</span>
+                  <h3 style="margin:0.2rem 0 0;">Ficha de Colaboradores</h3>
+                </div>
+                <button type="button" class="btn-pos-primario btn-pos-sm" id="btn-nuevo-colaborador">
+                  <i class="material-icons" style="font-size:1rem;">person_add</i>Nuevo Colaborador
+                </button>
+              </div>
+
+              <div class="grid-directorio-pc" style="margin-bottom:0;">
+                <div class="lista-entidades-pc" id="lista-colaboradores-pc"></div>
+
+                <form id="form-colaborador-pc" class="caja-form-inline-pos" novalidate>
+                  <span class="etiqueta-seccion" style="margin:0;">FICHA DEL COLABORADOR</span>
+                  <h4 id="titulo-form-colaborador" style="margin:0.2rem 0 0.9rem;font-size:1.05rem;">Registrar Colaborador</h4>
+
+                  <div class="grupo-input-pos">
+                    <label for="colab-nombre">Nombre completo *</label>
+                    <input type="text" id="colab-nombre" class="input-pos" placeholder="Ej. Laura Camila Ríos">
+                  </div>
+                  <div class="grid-dos-columnas" style="gap:0.65rem;margin-bottom:0;">
+                    <div class="grupo-input-pos">
+                      <label for="colab-documento">Documento / Cédula *</label>
+                      <input type="text" id="colab-documento" class="input-pos" placeholder="Ej. CC 1.116.450.210">
+                    </div>
+                    <div class="grupo-input-pos">
+                      <label for="colab-cargo">Cargo</label>
+                      <input type="text" id="colab-cargo" class="input-pos" placeholder="Ej. Cajero Principal">
+                    </div>
+                  </div>
+                  <div class="grid-dos-columnas" style="gap:0.65rem;margin-bottom:0;">
+                    <div class="grupo-input-pos">
+                      <label for="colab-usuario">Usuario de acceso *</label>
+                      <input type="text" id="colab-usuario" class="input-pos celda-codigo" placeholder="ej. laura.caja">
+                    </div>
+                    <div class="grupo-input-pos">
+                      <label for="colab-clave">Contraseña *</label>
+                      <input type="text" id="colab-clave" class="input-pos celda-codigo" value="1234" placeholder="1234">
+                    </div>
+                  </div>
+                  <div class="grid-dos-columnas" style="gap:0.65rem;margin-bottom:0;">
+                    <div class="grupo-input-pos">
+                      <label for="colab-rol">Rol asignado *</label>
+                      <select id="colab-rol" class="input-pos"></select>
+                    </div>
+                    <div class="grupo-input-pos">
+                      <label for="colab-estado">Estado</label>
+                      <select id="colab-estado" class="input-pos">
+                        <option value="activo">Activo</option>
+                        <option value="inactivo">Inactivo</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div style="display:flex;gap:0.65rem;margin-top:0.5rem;">
+                    <button type="button" class="btn-pos-secundario btn-pos-sm" id="btn-descartar-colaborador" style="flex:1;">Limpiar</button>
+                    <button type="submit" class="btn-pos-primario btn-pos-sm" style="flex:1;">
+                      <i class="material-icons" style="font-size:1rem;">save</i>Guardar Ficha
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+
+            <!-- Bloque 3: Control de Turnos y Caja -->
+            <div class="tarjeta-seccion" style="margin-bottom:0;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:1rem;">
+                <div>
+                  <span class="etiqueta-seccion" style="margin:0;">ARQUEO Y OPERACIÓN DIARIA</span>
+                  <h3 style="margin:0.2rem 0 0;">Control de Turnos y Caja</h3>
+                </div>
+                <span class="badge-mono" id="badge-estado-turno-caja">TURNO CERRADO</span>
+              </div>
+
+              <div class="grid-dos-columnas" style="margin-bottom:1rem;">
+                <!-- Estado y acción del turno actual -->
+                <div class="caja-form-inline-pos" id="panel-turno-actual-box">
+                  <div id="zona-abrir-turno">
+                    <strong style="display:block;font-size:0.98rem;margin-bottom:0.35rem;">Apertura de Turno de Caja</strong>
+                    <p style="margin:0 0 0.85rem;font-size:0.84rem;color:var(--text-secondary);">
+                      Registra el monto base en efectivo con el que inicia el mostrador.
+                    </p>
+                    <form id="form-abrir-turno" novalidate>
+                      <div class="grupo-input-pos">
+                        <label for="turno-base-inicial">Base inicial en efectivo (COP) *</label>
+                        <input type="number" id="turno-base-inicial" class="input-pos celda-codigo" min="0" step="1000" value="150000" placeholder="Ej. 150000">
+                      </div>
+                      <button type="submit" class="btn-pos-primario" style="width:100%;">
+                        <i class="material-icons" style="font-size:1.05rem;">lock_open</i>Abrir Turno de Caja
+                      </button>
+                    </form>
+                  </div>
+
+                  <div id="zona-cerrar-turno" class="oculto">
+                    <strong style="display:block;font-size:0.98rem;margin-bottom:0.35rem;color:var(--accent);">Turno Activo en Mostrador</strong>
+                    <div class="resumen-turno-activo-lista" id="detalle-turno-activo"></div>
+                    <form id="form-cerrar-turno" style="margin-top:0.85rem;" novalidate>
+                      <div class="grupo-input-pos">
+                        <label for="turno-efectivo-contado">Efectivo contado al cierre (COP) *</label>
+                        <input type="number" id="turno-efectivo-contado" class="input-pos celda-codigo" min="0" step="500" placeholder="Ingresa el dinero físico en gaveta">
+                      </div>
+                      <div class="grupo-input-pos">
+                        <label for="turno-observacion-cierre">Observación de arqueo</label>
+                        <input type="text" id="turno-observacion-cierre" class="input-pos" placeholder="Ej. Sin novedades / Novedad en sencillo">
+                      </div>
+                      <button type="submit" class="btn-pos-primario" style="width:100%;">
+                        <i class="material-icons" style="font-size:1.05rem;">lock</i>Cerrar Turno y Registrar Arqueo
+                      </button>
+                    </form>
+                  </div>
+                </div>
+
+                <!-- Historial de Turnos Cerrados -->
+                <div class="caja-form-inline-pos">
+                  <strong style="display:block;font-size:0.98rem;margin-bottom:0.65rem;">Historial de Turnos Cerrados</strong>
+                  <div class="lista-entidades-pc" id="lista-historial-turnos" style="max-height:310px;overflow-y:auto;"></div>
+                </div>
+              </div>
+            </div>
           </div>
 
-          <!-- Subpanel 3: Perfil -->
+          <!-- Subpanel 3: Perfil de Usuario Editable -->
           <div class="tarjeta-seccion subpanel-opcion-pc" id="subpanel-perfil" style="display:none;">
-            <h3 style="margin:0 0 0.75rem;">Perfil de Sesión Actual</h3>
-            <p class="texto-seccion">
-              Estás operando en modo demostración con sesión almacenada localmente. Puedes cambiar de perfil en cualquier momento usando el botón <strong>Cerrar sesión</strong> en la parte inferior de la barra lateral.
-            </p>
+            <span class="etiqueta-seccion" style="margin:0;">CUENTA ACTIVA</span>
+            <h3 style="margin:0.2rem 0 1rem;">Editar Perfil de Usuario</h3>
+
+            <div class="grid-dos-columnas" style="margin-bottom:0;align-items:start;">
+              <div class="tarjeta-perfil-avatar-box">
+                <div class="avatar-perfil-grande" id="perfil-avatar-preview">
+                  <span id="perfil-avatar-iniciales">US</span>
+                </div>
+                <div style="text-align:center;">
+                  <strong id="perfil-rol-badge-texto" style="display:block;color:var(--accent);font-size:0.85rem;">Rol activo</strong>
+                  <span style="font-size:0.8rem;color:var(--text-secondary);">Recorte circular con zoom y respaldo automático</span>
+                </div>
+                <div style="display:flex;gap:0.5rem;flex-wrap:wrap;justify-content:center;">
+                  <label class="btn-pos-primario btn-pos-sm" style="cursor:pointer;margin:0;">
+                    <i class="material-icons" style="font-size:1rem;">photo_camera</i>Subir / Editar foto
+                    <input type="file" id="input-foto-perfil" accept="image/*" hidden>
+                  </label>
+                  <button type="button" class="btn-pos-secundario btn-pos-sm" id="btn-reencuadrar-perfil" style="display:none;">
+                    <i class="material-icons" style="font-size:1rem;">crop</i>Reencuadrar
+                  </button>
+                  <button type="button" class="btn-pos-secundario btn-pos-sm" id="btn-quitar-foto-perfil" style="color:#ef4444;display:none;">
+                    <i class="material-icons" style="font-size:1rem;">delete</i>Quitar foto
+                  </button>
+                </div>
+              </div>
+
+              <form id="form-editar-perfil-usuario" novalidate>
+                <div class="grupo-input-pos">
+                  <label for="perfil-nombre-usuario">Nombre visible del usuario *</label>
+                  <input type="text" id="perfil-nombre-usuario" class="input-pos" placeholder="Ej. Santiago Torres">
+                </div>
+                <div class="grupo-input-pos">
+                  <label for="perfil-cuenta-id">Usuario de acceso (solo lectura)</label>
+                  <input type="text" id="perfil-cuenta-id" class="input-pos celda-codigo" readonly>
+                </div>
+                <div class="grupo-input-pos">
+                  <label for="perfil-rol-actual">Rol asignado</label>
+                  <input type="text" id="perfil-rol-actual" class="input-pos" readonly>
+                </div>
+                <button type="submit" class="btn-pos-primario">
+                  <i class="material-icons" style="font-size:1.05rem;">save</i>Guardar Perfil
+                </button>
+              </form>
+            </div>
           </div>
 
           <!-- Subpanel 4: Análisis -->
@@ -911,6 +1217,60 @@
             </div>
           </div>
         </form>
+      </div>
+    </div>
+
+    <!-- MODAL EDITOR DE IMAGEN (RECORTE CIRCULAR + ZOOM + DESPLAZAMIENTO) -->
+    <div class="overlay-modal-pos oculto" id="modal-cropper-overlay" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-cropper">
+      <div class="tarjeta-modal-pos" style="max-width:520px;">
+        <div class="cabecera-modal-pos">
+          <div style="display:flex;align-items:center;gap:0.65rem;">
+            <div class="icono-item-pos" style="width:36px;height:36px;">
+              <i class="material-icons" aria-hidden="true">crop</i>
+            </div>
+            <div>
+              <h3 id="titulo-modal-cropper" style="margin:0;font-size:1.05rem;color:var(--text-primary);">Encuadrar Imagen</h3>
+              <span style="font-size:0.78rem;color:var(--text-secondary);" id="subtitulo-modal-cropper">Arrastra para centrar y ajusta el zoom</span>
+            </div>
+          </div>
+          <button type="button" class="boton-cerrar-modal" id="btn-cerrar-cropper" title="Cerrar" aria-label="Cerrar">
+            <i class="material-icons" style="font-size:1.15rem;" aria-hidden="true">close</i>
+          </button>
+        </div>
+
+        <div class="cuerpo-modal-pos" style="align-items:center;">
+          <div class="cropper-escenario-wrap">
+            <canvas id="canvas-cropper-editor" width="260" height="260" title="Arrastra la imagen para encuadrar"></canvas>
+            <div class="cropper-aro-guia" aria-hidden="true"></div>
+          </div>
+
+          <div class="cropper-controles-barra">
+            <i class="material-icons" style="font-size:1.1rem;color:var(--text-secondary);">zoom_out</i>
+            <input type="range" id="cropper-zoom-slider" min="1" max="3" step="0.02" value="1" aria-label="Nivel de zoom">
+            <i class="material-icons" style="font-size:1.1rem;color:var(--text-secondary);">zoom_in</i>
+            <span class="badge-mono" id="cropper-zoom-valor">1.0x</span>
+          </div>
+
+          <div style="display:flex;align-items:center;gap:0.85rem;width:100%;padding:0.75rem 0.9rem;background:var(--bg-input);border:1px solid var(--border-subtle);border-radius:8px;">
+            <canvas id="canvas-cropper-preview" width="56" height="56" style="border-radius:50%;border:2px solid var(--accent);flex:0 0 auto;"></canvas>
+            <div style="font-size:0.8rem;color:var(--text-secondary);line-height:1.4;">
+              <strong style="color:var(--text-primary);display:block;">Vista previa final</strong>
+              Se optimizará automáticamente para almacenamiento estático en GitHub Pages.
+            </div>
+          </div>
+        </div>
+
+        <div class="pie-modal-pos">
+          <button type="button" class="btn-pos-secundario btn-pos-sm" id="btn-centrar-cropper">
+            <i class="material-icons" style="font-size:1rem;">center_focus_strong</i>Centrar
+          </button>
+          <div style="display:flex;gap:0.5rem;">
+            <button type="button" class="btn-pos-secundario btn-pos-sm" id="btn-cancelar-cropper">Cancelar</button>
+            <button type="button" class="btn-pos-primario btn-pos-sm" id="btn-guardar-cropper">
+              <i class="material-icons" style="font-size:1rem;">check</i>Aplicar recorte
+            </button>
+          </div>
+        </div>
       </div>
     </div>
 
