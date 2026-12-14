@@ -131,6 +131,39 @@
   document.addEventListener('DOMContentLoaded', function () {
     iniciarTema();
 
+    // --- PWA: service worker (solo http/https) + prompt de instalación ---
+    if ('serviceWorker' in navigator && window.location.protocol.indexOf('http') === 0) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('sw.js').catch(function () {});
+      });
+    }
+    let instalacionAppDiferida = null;
+    const btnInstalarApp = document.getElementById('btn-instalar-app');
+    const esStandalone =
+      window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    window.addEventListener('beforeinstallprompt', function (evento) {
+      evento.preventDefault();
+      instalacionAppDiferida = evento;
+      if (btnInstalarApp && !esStandalone) btnInstalarApp.classList.remove('oculto');
+    });
+    window.addEventListener('appinstalled', function () {
+      instalacionAppDiferida = null;
+      if (btnInstalarApp) btnInstalarApp.classList.add('oculto');
+      mostrarNotificacion('ElPuntoTech instalada en este dispositivo', 'install_mobile');
+    });
+    if (btnInstalarApp) {
+      btnInstalarApp.addEventListener('click', async function () {
+        if (!instalacionAppDiferida) {
+          mostrarNotificacion('En Chrome: menú ⋮ → «Instalar aplicación» para instalar ElPuntoTech.', 'info');
+          return;
+        }
+        instalacionAppDiferida.prompt();
+        try { await instalacionAppDiferida.userChoice; } catch (e) {}
+        instalacionAppDiferida = null;
+        btnInstalarApp.classList.add('oculto');
+      });
+    }
+
     function iniciarAyudasAccesibilidad() {
       const raices = document.documentElement;
       const mains = Array.from(document.querySelectorAll('main'));
@@ -573,6 +606,9 @@
         nombre: 'Mostrador 01',
         documento: 'CC 1.116.201.410',
         cargo: 'Cajero de Mostrador',
+        fechaIngreso: '2025-03-03',
+        fotoDataUrl: '',
+        descripcion: 'Cajero de mostrador, turno habitual de día.',
         rolId: 'rol-caja',
         estado: 'activo'
       },
@@ -583,6 +619,9 @@
         nombre: 'Admin Sistema',
         documento: 'CC 1.116.318.902',
         cargo: 'Administrador POS',
+        fechaIngreso: '2025-01-15',
+        fotoDataUrl: '',
+        descripcion: 'Administra inventario, proveedores y personal.',
         rolId: 'rol-admin',
         estado: 'activo'
       },
@@ -593,6 +632,9 @@
         nombre: 'Gerencia General',
         documento: 'CC 94.328.115',
         cargo: 'Gerente General',
+        fechaIngreso: '2024-11-04',
+        fotoDataUrl: '',
+        descripcion: 'Control total del sistema, reportes y analíticas.',
         rolId: 'rol-gerente',
         estado: 'activo'
       }
@@ -820,6 +862,93 @@
     let ventasHoyTotal = 0;
     let facturasHoyCount = 0;
 
+    // --- Registro persistente de facturas (Analíticas) ---
+    // Se siembran facturas demo recientes la primera vez para que las
+    // gráficas y el ranking tengan datos; luego el registro es el real
+    // de lo vendido/anulado en este navegador (localStorage).
+    const STORAGE_KEY_FACTURAS = 'elpuntotech_facturas_v1';
+    let facturasRegistradas = (function () {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_FACTURAS);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch (e) {}
+      const porId = {};
+      PRODUCTOS_INICIALES.forEach(function (p) { porId[p.id] = p; });
+      function itemDemo(productoId, cantidad, detalleVariante) {
+        const p = porId[productoId];
+        return {
+          id: productoId,
+          productoId: productoId,
+          varianteId: null,
+          nombre: p.nombre,
+          detalleVariante: detalleVariante || '',
+          precio: p.precio,
+          cantidad: cantidad
+        };
+      }
+      function haceDias(dias, hora, minuto) {
+        const f = new Date();
+        f.setDate(f.getDate() - dias);
+        f.setHours(hora, minuto || 0, 0, 0);
+        return f.toISOString();
+      }
+      const clientesDemo = [
+        { nombre: 'Ingeniería ValleTech S.A.S.', documento: '901.442.810-3' },
+        { nombre: 'Carlos Andrés Mejía (Mayorista)', documento: '1.116.245.890' },
+        { nombre: 'Consumidor Final', documento: '222222222222' }
+      ];
+      function facturaDemo(consecutivo, dias, hora, clienteIdx, items, metodo, descuentoMonto) {
+        const subtotal = items.reduce(function (acc, i) { return acc + i.precio * i.cantidad; }, 0);
+        const desc = descuentoMonto || 0;
+        return {
+          id: 'FAC-2026-' + String(consecutivo).padStart(4, '0'),
+          consecutivo: consecutivo,
+          fechaISO: haceDias(dias, hora, 15),
+          cliente: clientesDemo[clienteIdx],
+          items: items,
+          subtotal: subtotal,
+          descuentoMonto: desc,
+          total: Math.max(0, subtotal - desc),
+          metodoPago: metodo,
+          cajero: 'Mostrador 01',
+          estado: 'emitida'
+        };
+      }
+      const semillas = [
+        facturaDemo(94, 6, 9, 0, [itemDemo('SKU-EL-101', 2), itemDemo('SKU-EL-518', 3)], 'transferencia', 0),
+        facturaDemo(95, 5, 11, 2, [itemDemo('SKU-EL-204', 1)], 'tarjeta', 0),
+        facturaDemo(96, 4, 10, 1, [itemDemo('SKU-EL-701', 20, '10 kΩ · ±5%'), itemDemo('SKU-EL-518', 2)], 'efectivo', 0),
+        facturaDemo(97, 3, 16, 2, [itemDemo('SKU-EL-309', 1), itemDemo('SKU-EL-101', 1)], 'efectivo', 15000),
+        facturaDemo(98, 2, 12, 0, [itemDemo('SKU-EL-625', 1)], 'transferencia', 0),
+        facturaDemo(99, 1, 10, 1, [itemDemo('SKU-EL-101', 3), itemDemo('SKU-EL-204', 1)], 'tarjeta', 0),
+        facturaDemo(100, 0, 9, 2, [itemDemo('SKU-EL-518', 4), itemDemo('SKU-EL-701', 10, '1 kΩ · ±5%')], 'efectivo', 0)
+      ];
+      try {
+        localStorage.setItem(STORAGE_KEY_FACTURAS, JSON.stringify(semillas));
+      } catch (e) {}
+      return semillas;
+    })();
+
+    // El siguiente consecutivo continúa desde el registro (demo arranca en 101)
+    facturasRegistradas.forEach(function (f) {
+      if (Number(f.consecutivo) >= consecutivoFactura) {
+        consecutivoFactura = Number(f.consecutivo) + 1;
+      }
+    });
+
+    function guardarFacturasRegistradas() {
+      try {
+        localStorage.setItem(STORAGE_KEY_FACTURAS, JSON.stringify(facturasRegistradas));
+        return true;
+      } catch (e) {
+        mostrarNotificacion('No se pudo guardar el registro de facturas en este navegador.', 'warning');
+        return false;
+      }
+    }
+
     function calcularDescuentoFactura(subtotal, tipo, valor) {
       const val = Math.max(0, Number(valor) || 0);
       if (tipo === 'fijo') {
@@ -911,7 +1040,185 @@
       if (tipoComponente === 'resistencia') return 'Valor / tolerancia';
       if (tipoComponente === 'capacitor') return 'Capacitancia / voltaje';
       if (tipoComponente === 'diodo') return 'Referencia / tensión';
+      if (tipoComponente === 'microcontrolador') return 'Modelo / encapsulado';
       return 'Referencia / modelo';
+    }
+
+    // --- Punto 4: creación desde cero e íconos, exclusivo del rol Gerente ---
+    function esGerenteActual() {
+      if (!sesionActual) return false;
+      if (sesionActual.rolId === 'rol-gerente') return true;
+      return /gerente/i.test(String(sesionActual.rol || ''));
+    }
+
+    // Biblioteca COMPLETA de íconos relevantes (electrónica y afines).
+    // No se muestran de una: se ven dentro del modal "Crear desde cero".
+    const LIBRERIA_ICONOS = [
+      { valor: 'memory', etiqueta: 'Chip' },
+      { valor: 'developer_board', etiqueta: 'Placa' },
+      { valor: 'developer_mode', etiqueta: 'Desarrollo' },
+      { valor: 'settings_input_component', etiqueta: 'Componente' },
+      { valor: 'extension', etiqueta: 'Módulo' },
+      { valor: 'sensors', etiqueta: 'Sensor' },
+      { valor: 'thermostat', etiqueta: 'Térmico' },
+      { valor: 'hearing', etiqueta: 'Audio sensor' },
+      { valor: 'gps_fixed', etiqueta: 'GPS' },
+      { valor: 'speed', etiqueta: 'Medición' },
+      { valor: 'straighten', etiqueta: 'Regla' },
+      { valor: 'show_chart', etiqueta: 'Señal' },
+      { valor: 'electrical_services', etiqueta: 'Energía' },
+      { valor: 'bolt', etiqueta: 'Voltaje' },
+      { valor: 'power', etiqueta: 'Potencia' },
+      { valor: 'power_settings_new', etiqueta: 'Encendido' },
+      { valor: 'battery_charging_full', etiqueta: 'Capacitor' },
+      { valor: 'battery_full', etiqueta: 'Batería' },
+      { valor: 'charging_station', etiqueta: 'Carga' },
+      { valor: 'flash_on', etiqueta: 'Diodo' },
+      { valor: 'flashlight_on', etiqueta: 'Linterna' },
+      { valor: 'lightbulb', etiqueta: 'Bombilla' },
+      { valor: 'emoji_objects', etiqueta: 'Iluminación' },
+      { valor: 'light_mode', etiqueta: 'Luz' },
+      { valor: 'cable', etiqueta: 'Cable' },
+      { valor: 'router', etiqueta: 'Red' },
+      { valor: 'wifi', etiqueta: 'WiFi' },
+      { valor: 'network_wifi', etiqueta: 'Red WiFi' },
+      { valor: 'bluetooth', etiqueta: 'Bluetooth' },
+      { valor: 'settings_input_antenna', etiqueta: 'Antena' },
+      { valor: 'cast', etiqueta: 'Transmisión' },
+      { valor: 'precision_manufacturing', etiqueta: 'Herramienta' },
+      { valor: 'build', etiqueta: 'Construcción' },
+      { valor: 'handyman', etiqueta: 'Técnico' },
+      { valor: 'engineering', etiqueta: 'Ingeniería' },
+      { valor: 'science', etiqueta: 'Laboratorio' },
+      { valor: 'computer', etiqueta: 'Computador' },
+      { valor: 'laptop', etiqueta: 'Portátil' },
+      { valor: 'desktop_windows', etiqueta: 'Escritorio' },
+      { valor: 'smartphone', etiqueta: 'Celular' },
+      { valor: 'phone_android', etiqueta: 'Smartphone' },
+      { valor: 'tablet', etiqueta: 'Tablet' },
+      { valor: 'tablet_mac', etiqueta: 'Tablet Pro' },
+      { valor: 'watch', etiqueta: 'Reloj' },
+      { valor: 'devices', etiqueta: 'Dispositivos' },
+      { valor: 'tv', etiqueta: 'Televisor' },
+      { valor: 'camera_alt', etiqueta: 'Cámara' },
+      { valor: 'photo_camera', etiqueta: 'Foto' },
+      { valor: 'videocam', etiqueta: 'Video' },
+      { valor: 'mic', etiqueta: 'Micrófono' },
+      { valor: 'headphones', etiqueta: 'Audífonos' },
+      { valor: 'headset', etiqueta: 'Diadema' },
+      { valor: 'speaker', etiqueta: 'Altavoz' },
+      { valor: 'volume_up', etiqueta: 'Sonido' },
+      { valor: 'radio', etiqueta: 'Radio' },
+      { valor: 'gamepad', etiqueta: 'Control' },
+      { valor: 'sports_esports', etiqueta: 'Gaming' },
+      { valor: 'mouse', etiqueta: 'Ratón' },
+      { valor: 'keyboard', etiqueta: 'Teclado' },
+      { valor: 'print', etiqueta: 'Impresora' },
+      { valor: 'storage', etiqueta: 'Disco duro' },
+      { valor: 'sd_storage', etiqueta: 'Tarjeta SD' },
+      { valor: 'sim_card', etiqueta: 'SIM' },
+      { valor: 'toys', etiqueta: 'Juguetes RC' }
+    ];
+
+    function renderizarSelectorIconos(filtroIconos) {
+      const grid = document.getElementById('selector-iconos-grid');
+      const selectOculto = document.getElementById('prod-icono');
+      if (!grid || !selectOculto) return;
+      // El select oculto refleja TODA la biblioteca (para cargar/guardar cualquier ícono)
+      const valorPrevioSelect = selectOculto.value;
+      selectOculto.innerHTML = LIBRERIA_ICONOS.map(function (item) {
+        return '<option value="' + item.valor + '">' + item.etiqueta + ' (' + item.valor + ')</option>';
+      }).join('');
+      selectOculto.value = LIBRERIA_ICONOS.some(function (i) { return i.valor === valorPrevioSelect; })
+        ? valorPrevioSelect
+        : 'memory';
+
+      const qIconos = String(filtroIconos || '').trim().toLowerCase();
+      const visiblesIconos = LIBRERIA_ICONOS.filter(function (item) {
+        return !qIconos || (item.valor + ' ' + item.etiqueta).toLowerCase().includes(qIconos);
+      });
+      const contadorIconos = document.getElementById('contador-iconos-modal');
+      if (contadorIconos) {
+        contadorIconos.textContent = visiblesIconos.length + (visiblesIconos.length === 1 ? ' icono' : ' iconos');
+      }
+      const vacioIconos = document.getElementById('iconos-vacio-modal');
+      if (vacioIconos) vacioIconos.hidden = visiblesIconos.length > 0;
+
+      const esGerente = esGerenteActual();
+      grid.innerHTML = visiblesIconos.map(function (item) {
+        return (
+          '<button type="button" class="btn-icono-picker' +
+          (selectOculto.value === item.valor ? ' seleccionado' : '') +
+          '" data-icono-pick="' + item.valor + '" role="option" aria-selected="' +
+          (selectOculto.value === item.valor ? 'true' : 'false') + '"' +
+          (esGerente ? '' : ' disabled') +
+          ' title="' + item.etiqueta + ' (' + item.valor + ')">' +
+          '<i class="material-icons" aria-hidden="true">' + item.valor + '</i>' +
+          '<span class="etiqueta-icono">' + item.etiqueta + '</span>' +
+          '</button>'
+        );
+      }).join('');
+      grid.querySelectorAll('[data-icono-pick]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          if (!esGerenteActual()) {
+            mostrarNotificacion('Solo el rol Gerente puede seleccionar íconos para productos nuevos.', 'lock');
+            return;
+          }
+          selectOculto.value = btn.dataset.iconoPick;
+          sincronizarSelectorIconos();
+        });
+      });
+      const ayuda = document.getElementById('ayuda-icono-gerente');
+      if (ayuda) {
+        ayuda.querySelector('span').innerHTML = esGerente
+          ? 'Elige el ícono que representa este producto/componente en catálogo y facturación.'
+          : 'Solo el rol <strong>Gerente</strong> puede elegir el ícono. Tu rol conserva el ícono actual del producto.';
+      }
+    }
+
+    function sincronizarSelectorIconos() {
+      const grid = document.getElementById('selector-iconos-grid');
+      const selectOculto = document.getElementById('prod-icono');
+      if (!selectOculto) return;
+      if (grid) {
+        grid.querySelectorAll('[data-icono-pick]').forEach(function (btn) {
+          const activo = btn.dataset.iconoPick === selectOculto.value;
+          btn.classList.toggle('seleccionado', activo);
+          btn.setAttribute('aria-selected', String(activo));
+        });
+      }
+      // Vista previa compacta en el formulario (la cuadrícula ya no se muestra de una)
+      const previewIcono = document.querySelector('#icono-actual-preview i');
+      const nombreIconoEl = document.getElementById('icono-actual-nombre');
+      const valorIconoEl = document.getElementById('icono-actual-valor');
+      const itemActual = LIBRERIA_ICONOS.find(function (i) { return i.valor === selectOculto.value; });
+      if (previewIcono) previewIcono.textContent = selectOculto.value || 'memory';
+      if (nombreIconoEl) nombreIconoEl.textContent = itemActual ? itemActual.etiqueta : (selectOculto.value || '—');
+      if (valorIconoEl) valorIconoEl.textContent = selectOculto.value || '—';
+    }
+
+    function aplicarRestriccionesGerente() {
+      const esGerente = esGerenteActual();
+      renderizarSelectorIconos();
+      if (typeof actualizarFormularioComponentes === 'function') {
+        actualizarFormularioComponentes();
+      }
+      const optCrearCategoria = document.querySelector('#prod-categoria option[value="__crear_categoria__"]');
+      if (optCrearCategoria) {
+        optCrearCategoria.disabled = !esGerente;
+        optCrearCategoria.title = esGerente
+          ? 'Crear una categoría nueva (se suma a las existentes)'
+          : 'Solo el rol Gerente puede crear categorías nuevas';
+      }
+      // Botones "Crear desde cero" (formulario e Inventario): solo Gerente
+      ['btn-abrir-crear-desde-cero', 'btn-crear-desde-cero-inventario'].forEach(function (idBtn) {
+        const btn = document.getElementById(idBtn);
+        if (!btn) return;
+        btn.disabled = !esGerente;
+        btn.title = esGerente
+          ? 'Abrir biblioteca de íconos y categorías para crear desde cero'
+          : 'Solo el rol Gerente puede crear desde cero (íconos y categorías nuevas)';
+      });
     }
 
     function sumarStockVariantes(variantes) {
@@ -926,10 +1233,22 @@
       facturacion: 'Ventas / Facturación en Mostrador',
       catalogo: 'Inventario / Catálogo y Vista Previa',
       directorio: 'Directorio / Clientes y Proveedores',
+      analiticas: 'Analíticas / Métricas y Gestión de Facturas',
       opciones: 'Sistema / Opciones y Configuración'
     };
 
     function activarVistaWorkspace(nombreVista) {
+      // Analíticas exige el permiso de reportes del rol activo (Gerente por defecto)
+      if (nombreVista === 'analiticas' && sesionActual) {
+        const rolVista = obtenerRolPorId(sesionActual.rolId);
+        if (!rolVista || !rolVista.permisos || !rolVista.permisos.reportes) {
+          nombreVista = 'bienvenida';
+          mostrarNotificacion('Tu rol no tiene acceso a Analíticas. Este módulo es de Gerencia/reportes.', 'lock');
+        }
+      }
+      if (nombreVista === 'analiticas' && typeof renderizarAnaliticas === 'function') {
+        renderizarAnaliticas();
+      }
       document.querySelectorAll('.vista-workspace').forEach(function (sec) {
         sec.style.display = sec.dataset.vista === nombreVista ? 'block' : 'none';
       });
@@ -1468,13 +1787,31 @@
 
       const navFact = document.querySelector('.item-nav-lateral[data-nav-vista="facturacion"]');
       const navDir = document.querySelector('.item-nav-lateral[data-nav-vista="directorio"]');
+      const navAnaliticas = document.querySelector('.item-nav-lateral[data-nav-vista="analiticas"]');
       if (navFact) navFact.style.display = perms.facturacion ? '' : 'none';
       if (navDir) navDir.style.display = perms.directorio ? '' : 'none';
+      if (navAnaliticas) navAnaliticas.style.display = perms.reportes ? '' : 'none';
+
+      // Punto 4: variantes desde cero e íconos, solo Gerente
+      aplicarRestriccionesGerente();
+
+      // Si está en Analíticas sin permiso de reportes, se devuelve al inicio
+      const vistaActualEl = document.querySelector('.vista-workspace[data-vista="analiticas"]');
+      if (vistaActualEl && vistaActualEl.style.display !== 'none' && !perms.reportes) {
+        activarVistaWorkspace('bienvenida');
+      }
 
       const formProdBox = document.getElementById('form-producto-pc');
       const btnNuevoProd = document.getElementById('btn-nuevo-producto');
       const btnEditarPrev = document.getElementById('btn-editar-preview-cat');
-      if (formProdBox) formProdBox.closest('.panel-pos-caja').style.display = perms.inventario ? '' : 'none';
+      permisoInventarioSesion = !!perms.inventario;
+      permisoDirectorioSesion = !!perms.directorio;
+      permisoFacturacionSesion = !!perms.facturacion;
+      sincronizarTodosPanelesOcultables();
+      const btnTogglePanelCatPerfil = document.getElementById('btn-toggle-panel-form-catalogo');
+      if (btnTogglePanelCatPerfil) btnTogglePanelCatPerfil.style.display = perms.inventario ? '' : 'none';
+      const btnDesdeCeroToolbarPerfil = document.getElementById('btn-crear-desde-cero-inventario');
+      if (btnDesdeCeroToolbarPerfil) btnDesdeCeroToolbarPerfil.style.display = perms.inventario ? '' : 'none';
       if (btnNuevoProd) btnNuevoProd.style.display = perms.inventario ? '' : 'none';
       if (btnEditarPrev) btnEditarPrev.style.display = perms.inventario ? '' : 'none';
 
@@ -2172,7 +2509,10 @@
       const contenedor = document.getElementById('lista-productos-pos');
       if (!contenedor) return;
       const q = (filtro || '').trim().toLowerCase();
+      const selFiltroCatPos = document.getElementById('filtro-categoria-pos');
+      const categoriaFiltroPos = selFiltroCatPos ? selFiltroCatPos.value : '';
       const filtrados = productos.filter(function (p) {
+        if (categoriaFiltroPos && p.categoria !== categoriaFiltroPos) return false;
         const camposProducto = [p.nombre, p.id, p.categoria, p.tipoComponente || '']
           .join(' ')
           .toLowerCase();
@@ -2189,7 +2529,23 @@
 
       if (filtrados.length === 0) {
         contenedor.innerHTML =
-          '<p class="estado-vacio-productos" role="status">No se encontraron productos que coincidan con la búsqueda.</p>';
+          '<div class="estado-vacio-productos" role="status">' +
+          '<p style="margin:0;">No se encontraron productos que coincidan con la búsqueda.</p>' +
+          (esGerenteActual()
+            ? '<button type="button" class="btn-pos-primario btn-pos-sm" data-crear-desde-cero-pos>' +
+              '<i class="material-icons" style="font-size:1rem;" aria-hidden="true">add_circle</i>' +
+              '<span>¿No existe? Créalo desde cero (Gerente)</span></button>'
+            : '<p style="margin:0.45rem 0 0;font-size:0.8rem;">Si no existe en catálogo, un Gerente puede crearlo desde cero en Inventario.</p>') +
+          '</div>';
+        const btnCrearPos = contenedor.querySelector('[data-crear-desde-cero-pos]');
+        if (btnCrearPos) {
+          btnCrearPos.addEventListener('click', function () {
+            activarVistaWorkspace('catalogo');
+            setPanelCatalogoOculto(false);
+            limpiarFormProducto();
+            abrirModalDesdeCero();
+          });
+        }
         return;
       }
 
@@ -2320,12 +2676,16 @@
           productoId: prod.id,
           varianteId: variante ? variante.id : null,
           nombre: prod.nombre,
+          categoria: prod.categoria,
           detalleVariante: variante
             ? obtenerEtiquetaVariante(variante, prod.tipoComponente)
             : '',
           precio: prod.precio,
           cantidad: 1
         });
+      }
+      if (typeof setPanelOcultable === 'function' && panelesOcultables.ticket) {
+        setPanelOcultable(panelesOcultables.ticket, false);
       }
       renderizarTicketFactura();
       if (window.anunciarAccesibilidadPOS) {
@@ -2490,6 +2850,12 @@
         renderizarProductosFacturacion(inputBuscarPos.value);
       });
     }
+    const selFiltroCategoriaPos = document.getElementById('filtro-categoria-pos');
+    if (selFiltroCategoriaPos) {
+      selFiltroCategoriaPos.addEventListener('change', function () {
+        renderizarProductosFacturacion(inputBuscarPos ? inputBuscarPos.value : '');
+      });
+    }
 
     // --- OVERLAY DE DESCUENTO CON MONTO Y MOTIVO ---
     const btnDescuento = document.getElementById('btn-aplicar-descuento');
@@ -2547,7 +2913,15 @@
       const prevTotal = document.getElementById('preview-desc-total');
 
       if (prevSub) prevSub.textContent = formatoCOP(subtotal);
-      if (prevMonto) prevMonto.textContent = '- ' + formatoCOP(res.monto) + ' (' + res.etiqueta + ')';
+      if (prevMonto) {
+        const pctPreview = tipoDescuentoDraft === 'porcentaje'
+          ? val
+          : (subtotal > 0 ? (val / subtotal) * 100 : 0);
+        const requiereGerenteDesc = pctPreview > 20 && !esGerenteActual();
+        prevMonto.textContent = '- ' + formatoCOP(res.monto) + ' (' + res.etiqueta + ')' +
+          (requiereGerenteDesc ? ' · requiere permiso del Gerente' : '');
+        prevMonto.style.color = requiereGerenteDesc ? '#ef4444' : '';
+      }
       if (prevTotal) prevTotal.textContent = formatoCOP(res.total);
 
       document.querySelectorAll('[data-preset-pct]').forEach(function (chip) {
@@ -2691,6 +3065,16 @@
         }
         if (tipoDescuentoDraft === 'fijo' && subtotal > 0 && valor > subtotal) {
           mostrarErrorModal('El descuento fijo no puede superar el subtotal (' + formatoCOP(subtotal) + ').');
+          return;
+        }
+        // Restricción: más del 20% de descuento exige permiso del Gerente
+        const pctEquivalenteDesc = tipoDescuentoDraft === 'porcentaje'
+          ? valor
+          : (subtotal > 0 ? (valor / subtotal) * 100 : 0);
+        if (pctEquivalenteDesc > 20 && !esGerenteActual()) {
+          mostrarErrorModal(
+            'Este descuento equivale al ' + Math.round(pctEquivalenteDesc) + '%. Los descuentos mayores al 20% requieren autorización del Gerente. Pide acceso a Gerencia o reduce el descuento.'
+          );
           return;
         }
         if (!motivoBase) {
@@ -2955,6 +3339,433 @@ function formatearMiles(num) {
       });
     }
 
+    // =========================================================
+    // PUNTO 5: ANALÍTICAS + GESTIÓN DE FACTURAS
+    // =========================================================
+    function formatearFechaHoraFactura(iso) {
+      const f = new Date(iso);
+      if (isNaN(f.getTime())) return '—';
+      return f.toLocaleDateString('es-CO') + ' ' + f.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function etiquetaMetodoPago(valor) {
+      if (valor === 'transferencia') return 'Transferencia / Nequi';
+      if (valor === 'tarjeta') return 'Tarjeta';
+      return 'Efectivo';
+    }
+
+    function inicioSegunRango(rango) {
+      const inicio = new Date();
+      inicio.setHours(0, 0, 0, 0);
+      if (rango === 'hoy') return inicio;
+      if (rango === '7d') { inicio.setDate(inicio.getDate() - 6); return inicio; }
+      if (rango === '30d') { inicio.setDate(inicio.getDate() - 29); return inicio; }
+      return new Date(0);
+    }
+
+    function categoriaDeItem(item) {
+      if (item.categoria) return item.categoria;
+      const prodItem = productos.find(function (p) { return p.id === (item.productoId || item.id); });
+      return prodItem ? prodItem.categoria : '';
+    }
+
+    function lineasDeFactura(factura, productoId, categoria) {
+      return (factura.items || []).filter(function (i) {
+        if (productoId && (i.productoId || i.id) !== productoId) return false;
+        if (categoria && categoriaDeItem(i) !== categoria) return false;
+        return true;
+      });
+    }
+
+    function totalLineas(factura, productoId, categoria) {
+      if (!productoId && !categoria) return factura.total || 0;
+      return lineasDeFactura(factura, productoId, categoria).reduce(function (acc, i) {
+        return acc + i.precio * i.cantidad;
+      }, 0);
+    }
+
+    function obtenerTopProductos(facturasEmitidas, productoId, categoria) {
+      const mapa = {};
+      facturasEmitidas.forEach(function (f) {
+        lineasDeFactura(f, productoId, categoria).forEach(function (item) {
+          const pid = item.productoId || item.id;
+          if (!mapa[pid]) {
+            const prodActual = productos.find(function (p) { return p.id === pid; });
+            mapa[pid] = {
+              productoId: pid,
+              nombre: item.nombre,
+              icono: prodActual ? prodActual.icono : 'inventory_2',
+              unidades: 0,
+              ingresos: 0
+            };
+          }
+          mapa[pid].unidades += item.cantidad;
+          mapa[pid].ingresos += item.precio * item.cantidad;
+        });
+      });
+      return Object.keys(mapa).map(function (k) { return mapa[k]; })
+        .sort(function (a, b) { return b.unidades - a.unidades || b.ingresos - a.ingresos; });
+    }
+
+    function recalcularMetricasFacturas() {
+      const hoy = new Date();
+      hoy.setHours(0, 0, 0, 0);
+      const emitidasHoy = facturasRegistradas.filter(function (f) {
+        return f.estado !== 'anulada' && new Date(f.fechaISO) >= hoy;
+      });
+      ventasHoyTotal = emitidasHoy.reduce(function (acc, f) { return acc + (f.total || 0); }, 0);
+      facturasHoyCount = emitidasHoy.length;
+
+      const mVentas = document.getElementById('metrica-ventas-hoy');
+      const mFacturas = document.getElementById('metrica-facturas-hoy');
+      if (mVentas) mVentas.textContent = formatoCOP(ventasHoyTotal);
+      if (mFacturas) mFacturas.textContent = String(facturasHoyCount);
+
+      const top = obtenerTopProductos(
+        facturasRegistradas.filter(function (f) { return f.estado !== 'anulada'; }),
+        ''
+      );
+      const textoTop = top.length
+        ? top[0].nombre + ' · ' + top[0].unidades + (top[0].unidades === 1 ? ' unidad vendida' : ' unidades vendidas') + ' · ' + formatoCOP(top[0].ingresos)
+        : 'Aún no hay ventas registradas.';
+      ['preview-mas-vendido', 'resumen-analisis-opciones'].forEach(function (id) {
+        const el = document.getElementById(id);
+        if (el) el.textContent = textoTop;
+      });
+    }
+
+    function poblarSelectProductosAnaliticas() {
+      const sel = document.getElementById('ana-producto');
+      if (!sel) return;
+      const valorPrevio = sel.value || '';
+      const idsVistos = {};
+      const opciones = [{ id: '', nombre: 'Todos los productos' }];
+      productos.forEach(function (p) {
+        if (!idsVistos[p.id]) { idsVistos[p.id] = true; opciones.push({ id: p.id, nombre: p.nombre }); }
+      });
+      facturasRegistradas.forEach(function (f) {
+        (f.items || []).forEach(function (i) {
+          const pid = i.productoId || i.id;
+          if (pid && !idsVistos[pid]) { idsVistos[pid] = true; opciones.push({ id: pid, nombre: i.nombre }); }
+        });
+      });
+      sel.innerHTML = opciones.map(function (o) {
+        return '<option value="' + escaparHTML(o.id) + '">' + escaparHTML(o.nombre) + '</option>';
+      }).join('');
+      sel.value = opciones.some(function (o) { return o.id === valorPrevio; }) ? valorPrevio : '';
+    }
+
+    function renderizarAnaliticas() {
+      const contenedorVista = document.getElementById('vista-analiticas');
+      if (!contenedorVista) return;
+      poblarSelectProductosAnaliticas();
+      poblarFiltrosCategoria();
+
+      const rangoEl = document.getElementById('ana-rango');
+      const productoEl = document.getElementById('ana-producto');
+      const buscarEl = document.getElementById('ana-buscar-factura');
+      const rango = rangoEl ? rangoEl.value : '7d';
+      const productoId = productoEl ? productoEl.value : '';
+      const categoriaEl = document.getElementById('ana-categoria');
+      const categoriaAna = categoriaEl ? categoriaEl.value : '';
+      const busqueda = buscarEl ? buscarEl.value.trim().toLowerCase() : '';
+      const inicio = inicioSegunRango(rango);
+
+      let filtradas = facturasRegistradas.filter(function (f) {
+        if (new Date(f.fechaISO) < inicio) return false;
+        if ((productoId || categoriaAna) && !lineasDeFactura(f, productoId, categoriaAna).length) return false;
+        if (busqueda) {
+          const texto = (f.id + ' ' + (f.cliente ? f.cliente.nombre : '') + ' ' + (f.cliente ? f.cliente.documento : '')).toLowerCase();
+          if (!texto.includes(busqueda)) return false;
+        }
+        return true;
+      });
+      filtradas = filtradas.slice().sort(function (a, b) {
+        return new Date(b.fechaISO) - new Date(a.fechaISO);
+      });
+      const emitidas = filtradas.filter(function (f) { return f.estado !== 'anulada'; });
+
+      // KPIs
+      const totalVentas = emitidas.reduce(function (acc, f) { return acc + totalLineas(f, productoId, categoriaAna); }, 0);
+      const unidades = emitidas.reduce(function (acc, f) {
+        return acc + lineasDeFactura(f, productoId, categoriaAna).reduce(function (a2, i) { return a2 + i.cantidad; }, 0);
+      }, 0);
+      const kVentas = document.getElementById('ana-kpi-ventas');
+      const kFacturas = document.getElementById('ana-kpi-facturas');
+      const kUnidades = document.getElementById('ana-kpi-unidades');
+      const kTicket = document.getElementById('ana-kpi-ticket');
+      if (kVentas) kVentas.textContent = formatoCOP(totalVentas);
+      if (kFacturas) kFacturas.textContent = String(emitidas.length);
+      if (kUnidades) kUnidades.textContent = String(unidades);
+      if (kTicket) kTicket.textContent = formatoCOP(emitidas.length ? totalVentas / emitidas.length : 0);
+
+      // Gráfica de barras
+      const contGrafica = document.getElementById('ana-grafica-barras');
+      const vaciaGrafica = document.getElementById('ana-grafica-vacia');
+      const tituloGrafica = document.getElementById('ana-titulo-grafica');
+      const leyendaGrafica = document.getElementById('ana-leyenda-grafica');
+      const buckets = [];
+      if (rango === 'hoy') {
+        for (let h = 0; h < 24; h += 1) {
+          buckets.push({
+            etiqueta: h % 6 === 0 ? String(h).padStart(2, '0') + ':00' : '',
+            valor: emitidas.filter(function (f) { return new Date(f.fechaISO).getHours() === h; })
+              .reduce(function (acc, f) { return acc + totalLineas(f, productoId, categoriaAna); }, 0)
+          });
+        }
+        if (tituloGrafica) tituloGrafica.textContent = 'Ventas por hora (hoy)';
+        if (leyendaGrafica) leyendaGrafica.textContent = 'Por hora';
+      } else {
+        const dias = rango === '7d' ? 7 : rango === '30d' ? 30 : 14;
+        for (let d = dias - 1; d >= 0; d -= 1) {
+          const dia = new Date();
+          dia.setHours(0, 0, 0, 0);
+          if (rango === 'todo') dia.setDate(dia.getDate() - d);
+          else dia.setDate(dia.getDate() - d);
+          const diaFin = new Date(dia);
+          diaFin.setDate(diaFin.getDate() + 1);
+          const delDia = emitidas.filter(function (f) {
+            const fecha = new Date(f.fechaISO);
+            return fecha >= dia && fecha < diaFin;
+          });
+          buckets.push({
+            etiqueta: String(dia.getDate()).padStart(2, '0') + '/' + String(dia.getMonth() + 1).padStart(2, '0'),
+            valor: delDia.reduce(function (acc, f) { return acc + totalLineas(f, productoId, categoriaAna); }, 0)
+          });
+        }
+        if (tituloGrafica) tituloGrafica.textContent = rango === 'todo' ? 'Ventas por día (últimos 14 días)' : 'Ventas por día';
+        if (leyendaGrafica) leyendaGrafica.textContent = 'Por día';
+      }
+      const maxBucket = Math.max.apply(null, buckets.map(function (b) { return b.valor; }).concat([0]));
+      const hayVentasGrafica = maxBucket > 0;
+      if (contGrafica) {
+        contGrafica.innerHTML = buckets.map(function (b) {
+          const altura = hayVentasGrafica ? Math.max(3, Math.round((b.valor / maxBucket) * 100)) : 0;
+          return (
+            '<div class="ana-barra-col" title="' + (b.etiqueta ? escaparHTML(b.etiqueta) + ' · ' : '') + formatoCOP(b.valor) + '">' +
+            '<span class="ana-barra-valor">' + (b.valor ? formatoCOP(b.valor) : '') + '</span>' +
+            '<div class="ana-barra" style="height:' + altura + '%;"></div>' +
+            '<span class="ana-barra-etiqueta">' + escaparHTML(b.etiqueta) + '</span>' +
+            '</div>'
+          );
+        }).join('');
+      }
+      if (vaciaGrafica) vaciaGrafica.hidden = hayVentasGrafica;
+      if (contGrafica) contGrafica.style.display = hayVentasGrafica ? '' : 'none';
+
+      // Donut métodos de pago
+      const coloresPago = { efectivo: '#10b981', transferencia: '#38bdf8', tarjeta: '#f59e0b' };
+      const totalesPago = { efectivo: 0, transferencia: 0, tarjeta: 0 };
+      emitidas.forEach(function (f) {
+        const metodo = totalesPago[f.metodoPago] !== undefined ? f.metodoPago : 'efectivo';
+        totalesPago[metodo] += totalLineas(f, productoId, categoriaAna);
+      });
+      const totalPagos = totalesPago.efectivo + totalesPago.transferencia + totalesPago.tarjeta;
+      const donut = document.getElementById('ana-donut');
+      const leyendaPagos = document.getElementById('ana-leyenda-pagos');
+      const vacioPagos = document.getElementById('ana-pagos-vacio');
+      if (donut && leyendaPagos) {
+        if (totalPagos > 0) {
+          let acumulado = 0;
+          const partes = ['efectivo', 'transferencia', 'tarjeta'].map(function (metodo) {
+            const pct = (totalesPago[metodo] / totalPagos) * 100;
+            const desde = acumulado;
+            acumulado += pct;
+            return coloresPago[metodo] + ' ' + desde.toFixed(1) + '% ' + acumulado.toFixed(1) + '%';
+          }).join(', ');
+          donut.style.background = 'conic-gradient(' + partes + ')';
+          leyendaPagos.innerHTML = ['efectivo', 'transferencia', 'tarjeta'].map(function (metodo) {
+            const pct = totalPagos ? Math.round((totalesPago[metodo] / totalPagos) * 100) : 0;
+            return (
+              '<div class="fila"><span style="display:inline-flex;align-items:center;gap:0.5rem;"><span class="muestra" style="background:' + coloresPago[metodo] + ';"></span>' +
+              etiquetaMetodoPago(metodo) + '</span><span class="celda-codigo">' + pct + '% · ' + formatoCOP(totalesPago[metodo]) + '</span></div>'
+            );
+          }).join('');
+          if (vacioPagos) vacioPagos.hidden = true;
+          donut.style.display = '';
+          leyendaPagos.style.display = '';
+        } else {
+          donut.style.background = '';
+          if (vacioPagos) vacioPagos.hidden = false;
+          donut.style.display = 'none';
+          leyendaPagos.style.display = 'none';
+        }
+      }
+
+      // Ranking más vendidos
+      const top = obtenerTopProductos(emitidas, productoId, categoriaAna);
+      const contTop = document.getElementById('ana-top-productos');
+      const vacioTop = document.getElementById('ana-top-vacio');
+      const maxUnidades = top.length ? top[0].unidades : 0;
+      if (contTop) {
+        contTop.innerHTML = top.map(function (t, indice) {
+          const pctBarra = maxUnidades ? Math.round((t.unidades / maxUnidades) * 100) : 0;
+          return (
+            '<div class="ana-top-fila">' +
+            '<span class="ana-top-pos">#' + (indice + 1) + '</span>' +
+            '<div style="min-width:0;"><strong style="display:flex;align-items:center;gap:0.4rem;font-size:0.9rem;color:var(--text-primary);"><i class="material-icons" style="font-size:1.05rem;color:var(--accent);" aria-hidden="true">' + escaparHTML(t.icono) + '</i><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escaparHTML(t.nombre) + '</span></strong><span class="celda-codigo" style="font-size:0.76rem;color:var(--text-secondary);">' + escaparHTML(t.productoId) + '</span></div>' +
+            '<div class="ana-top-barra-bg" aria-hidden="true"><div class="ana-top-barra" style="width:' + pctBarra + '%;"></div></div>' +
+            '<span class="ana-top-datos"><strong style="color:var(--text-primary);">' + t.unidades + ' und.</strong><br>' + formatoCOP(t.ingresos) + '</span>' +
+            '</div>'
+          );
+        }).join('');
+      }
+      if (vacioTop) vacioTop.hidden = top.length > 0;
+      if (contTop) contTop.style.display = top.length ? '' : 'none';
+
+      // Tabla de facturas
+      const tbody = document.getElementById('ana-tabla-facturas');
+      const vacioFacturas = document.getElementById('ana-facturas-vacio');
+      const countEl = document.getElementById('ana-facturas-count');
+      if (countEl) {
+        countEl.textContent = filtradas.length + (filtradas.length === 1 ? ' factura' : ' facturas');
+      }
+      if (tbody) {
+        const visibles = filtradas.slice(0, 20);
+        tbody.innerHTML = visibles.map(function (f) {
+          const detalle = (f.items || []).map(function (i) {
+            return i.cantidad + '× ' + i.nombre + (i.detalleVariante ? ' (' + i.detalleVariante + ')' : '');
+          }).join(', ');
+          const anulada = f.estado === 'anulada';
+          return (
+            '<tr>' +
+            '<td class="celda-codigo">' + escaparHTML(f.id) + '</td>' +
+            '<td style="white-space:nowrap;">' + formatearFechaHoraFactura(f.fechaISO) + '</td>' +
+            '<td><strong style="color:var(--text-primary);">' + escaparHTML(f.cliente ? f.cliente.nombre : '—') + '</strong><span style="display:block;font-size:0.76rem;color:var(--text-secondary);">' + escaparHTML(f.cliente ? f.cliente.documento : '') + '</span></td>' +
+            '<td style="max-width:230px;"><span style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + escaparHTML(detalle) + '">' + escaparHTML(detalle) + '</span></td>' +
+            '<td>' + etiquetaMetodoPago(f.metodoPago) + '</td>' +
+            '<td class="celda-codigo">' + formatoCOP(f.total || 0) + '</td>' +
+            '<td><span class="badge-estado-factura ' + (anulada ? 'anulada' : 'emitida') + '">' + (anulada ? 'Anulada' : 'Emitida') + '</span></td>' +
+            '<td><div class="acciones-factura">' +
+            '<button type="button" class="btn-pos-secundario btn-pos-sm" data-ana-ver="' + escaparHTML(f.id) + '" title="Ver comprobante" aria-label="Ver factura ' + escaparHTML(f.id) + '"><i class="material-icons" style="font-size:0.95rem;">visibility</i></button>' +
+            (anulada
+              ? '<button type="button" class="btn-pos-secundario btn-pos-sm" style="color:#ef4444;" data-ana-eliminar="' + escaparHTML(f.id) + '" title="Eliminar factura anulada" aria-label="Eliminar factura anulada ' + escaparHTML(f.id) + '"><i class="material-icons" style="font-size:0.95rem;">delete</i></button>'
+              : '<button type="button" class="btn-pos-secundario btn-pos-sm" style="color:#ef4444;" data-ana-anular="' + escaparHTML(f.id) + '" title="Anular factura" aria-label="Anular factura ' + escaparHTML(f.id) + '"><i class="material-icons" style="font-size:0.95rem;">block</i></button>') +
+            '</div></td>' +
+            '</tr>'
+          );
+        }).join('');
+      }
+      if (vacioFacturas) vacioFacturas.hidden = filtradas.length > 0;
+
+      const actualizadoEl = document.getElementById('ana-actualizado-en');
+      if (actualizadoEl) {
+        actualizadoEl.textContent = 'Actualizado: ' + new Date().toLocaleTimeString('es-CO');
+      }
+    }
+
+    function restaurarStockFactura(factura) {
+      (factura.items || []).forEach(function (item) {
+        const p = productos.find(function (prod) {
+          return prod.id === (item.productoId || item.id);
+        });
+        if (!p) return;
+        const variante = (p.variantes || []).find(function (v) { return v.id === item.varianteId; });
+        if (variante) {
+          variante.stock += item.cantidad;
+          p.stock = sumarStockVariantes(p.variantes);
+        } else {
+          p.stock += item.cantidad;
+        }
+      });
+    }
+
+    // Filtros + refresco manual
+    ['ana-rango', 'ana-producto', 'ana-categoria'].forEach(function (id) {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('change', renderizarAnaliticas);
+    });
+    const anaBuscar = document.getElementById('ana-buscar-factura');
+    if (anaBuscar) anaBuscar.addEventListener('input', renderizarAnaliticas);
+    const anaBtnActualizar = document.getElementById('ana-btn-actualizar');
+    if (anaBtnActualizar) {
+      anaBtnActualizar.addEventListener('click', function () {
+        renderizarAnaliticas();
+        mostrarNotificacion('Analíticas actualizadas con las facturas registradas', 'refresh');
+      });
+    }
+
+    // Acciones sobre facturas (ver / anular / eliminar) con delegación
+    const anaTabla = document.getElementById('ana-tabla-facturas');
+    if (anaTabla) {
+      anaTabla.addEventListener('click', async function (e) {
+        const btnVer = e.target.closest('[data-ana-ver]');
+        const btnAnular = e.target.closest('[data-ana-anular]');
+        const btnEliminar = e.target.closest('[data-ana-eliminar]');
+        const btn = btnVer || btnAnular || btnEliminar;
+        if (!btn) return;
+        const idFactura = (btnVer && btnVer.dataset.anaVer) || (btnAnular && btnAnular.dataset.anaAnular) || (btnEliminar && btnEliminar.dataset.anaEliminar);
+        const factura = facturasRegistradas.find(function (f) { return f.id === idFactura; });
+        if (!factura) return;
+
+        if (btnVer) {
+          abrirVistaPreviaFactura({
+            consecutivo: factura.consecutivo,
+            fecha: new Date(factura.fechaISO),
+            cliente: factura.cliente || { nombre: 'Consumidor Final', documento: '222222222222' },
+            items: (factura.items || []).map(function (i) {
+              return { nombre: i.nombre, detalleVariante: i.detalleVariante || '', precio: i.precio, cantidad: i.cantidad };
+            }),
+            descuentoMonto: factura.descuentoMonto || 0,
+            metodoPago: factura.metodoPago || 'efectivo',
+            montoRecibido: factura.total || 0
+          }, 'tirilla');
+          return;
+        }
+
+        if (btnAnular) {
+          if (!esGerenteActual()) {
+            const rolAhora = sesionActual ? obtenerRolPorId(sesionActual.rolId) : null;
+            if (!rolAhora || !rolAhora.permisos.reportes) {
+              mostrarNotificacion('Tu rol no puede anular facturas. Este control es de Gerencia/reportes.', 'lock');
+              return;
+            }
+          }
+          const confirmado = await confirmarAccionPOS({
+            titulo: 'Anular factura ' + factura.id,
+            mensaje: 'Se anulará la factura de <strong>' + escaparHTML(factura.cliente ? factura.cliente.nombre : 'Consumidor Final') + '</strong> por <strong>' + formatoCOP(factura.total || 0) + '</strong>.',
+            detalle: 'El stock vendido volverá al inventario y la factura dejará de contar en ventas, gráficas y ranking de Analíticas.',
+            textoConfirmar: 'Sí, anular factura'
+          });
+          if (!confirmado) return;
+          factura.estado = 'anulada';
+          restaurarStockFactura(factura);
+          if (estadoTurnos.turnoActivo) {
+            estadoTurnos.turnoActivo.ventasTotal = Math.max(0, estadoTurnos.turnoActivo.ventasTotal - (factura.total || 0));
+            estadoTurnos.turnoActivo.facturasCount = Math.max(0, estadoTurnos.turnoActivo.facturasCount - 1);
+            guardarEstadoTurnos();
+            if (typeof renderizarControlTurnos === 'function') renderizarControlTurnos();
+          }
+          guardarFacturasRegistradas();
+          recalcularMetricasFacturas();
+          renderizarAnaliticas();
+          renderizarProductosFacturacion(document.getElementById('buscador-productos-pos') ? document.getElementById('buscador-productos-pos').value : '');
+          renderizarCatalogo(document.getElementById('buscador-catalogo-pc') ? document.getElementById('buscador-catalogo-pc').value : '');
+          mostrarNotificacion('Factura ' + factura.id + ' anulada. Stock y métricas actualizados.', 'block');
+          return;
+        }
+
+        if (btnEliminar) {
+          const confirmado = await confirmarAccionPOS({
+            titulo: 'Eliminar factura anulada',
+            mensaje: 'Se eliminará definitivamente la factura anulada <strong>' + factura.id + '</strong> (' + formatoCOP(factura.total || 0) + ').',
+            detalle: 'Esta acción no se puede deshacer. El stock ya fue restaurado al anularla, por lo que el inventario no cambia.',
+            textoConfirmar: 'Sí, eliminar'
+          });
+          if (!confirmado) return;
+          facturasRegistradas = facturasRegistradas.filter(function (f) { return f.id !== factura.id; });
+          guardarFacturasRegistradas();
+          recalcularMetricasFacturas();
+          renderizarAnaliticas();
+          mostrarNotificacion('Factura anulada ' + factura.id + ' eliminada del registro', 'delete');
+        }
+      });
+    }
+
+    recalcularMetricasFacturas();
+    renderizarAnaliticas();
+    renderizarSelectorIconos();
+
     const btnImprimir = document.getElementById('btn-imprimir-ticket');
     if (btnImprimir) {
       btnImprimir.addEventListener('click', function () {
@@ -3024,6 +3835,22 @@ function formatearMiles(num) {
           montoRecibido: Number(inpRecibido ? inpRecibido.value : 0) || 0
         };
 
+        // Punto 5: la venta queda registrada para Analíticas (métricas/gráficas/facturas)
+        facturasRegistradas.unshift({
+          id: 'FAC-2026-' + String(consecutivoFactura).padStart(4, '0'),
+          consecutivo: consecutivoFactura,
+          fechaISO: ultimaFacturaEmitida.fecha.toISOString(),
+          cliente: ultimaFacturaEmitida.cliente,
+          items: JSON.parse(JSON.stringify(carritoFactura)),
+          subtotal: subtotal,
+          descuentoMonto: descObj.monto,
+          total: total,
+          metodoPago: ultimaFacturaEmitida.metodoPago,
+          cajero: sesionActual ? sesionActual.nombre : 'Operador Mostrador',
+          estado: 'emitida'
+        });
+        guardarFacturasRegistradas();
+
         carritoFactura.forEach(function (item) {
           const p = productos.find(function (prod) {
             return prod.id === (item.productoId || item.id);
@@ -3040,8 +3867,6 @@ function formatearMiles(num) {
           }
         });
 
-        ventasHoyTotal += total;
-        facturasHoyCount += 1;
         if (estadoTurnos.turnoActivo) {
           estadoTurnos.turnoActivo.ventasTotal += total;
           estadoTurnos.turnoActivo.facturasCount += 1;
@@ -3055,10 +3880,9 @@ function formatearMiles(num) {
         descuentoMotivo = '';
         if (inpRecibido) inpRecibido.value = '';
 
-        const mVentas = document.getElementById('metrica-ventas-hoy');
-        const mFacturas = document.getElementById('metrica-facturas-hoy');
-        if (mVentas) mVentas.textContent = formatoCOP(ventasHoyTotal);
-        if (mFacturas) mFacturas.textContent = String(facturasHoyCount);
+        // Métricas derivadas del registro: actualiza preview del index y Analíticas
+        recalcularMetricasFacturas();
+        renderizarAnaliticas();
 
         renderizarProductosFacturacion(inputBuscarPos ? inputBuscarPos.value : '');
         renderizarCatalogo(inputBuscarCat ? inputBuscarCat.value : '');
@@ -3074,6 +3898,65 @@ function formatearMiles(num) {
     let productoSeleccionadoSku = productos.length > 0 ? productos[0].id : null;
     let productoEditandoSku = null;
     let variantesFormulario = [];
+
+    // --- Categorías personalizadas (Gerente): se SUMAN a las plantillas existentes ---
+    const STORAGE_KEY_CATEGORIAS_CUSTOM = 'elpuntotech_categorias_v1';
+    let categoriasPersonalizadas = (function () {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY_CATEGORIAS_CUSTOM) || '[]');
+        return Array.isArray(parsed) ? parsed.filter(function (c) { return typeof c === 'string' && c.trim(); }) : [];
+      } catch (e) { return []; }
+    })();
+    let ultimaCategoriaValida = '';
+
+    function asegurarOpcionesCategorias() {
+      const sel = document.getElementById('prod-categoria');
+      if (!sel) return;
+      sel.querySelectorAll('option[data-categoria-custom]').forEach(function (o) { o.remove(); });
+      const optCrear = sel.querySelector('option[value="__crear_categoria__"]');
+      categoriasPersonalizadas.forEach(function (nombreCategoria) {
+        const yaExiste = Array.from(sel.options).some(function (o) {
+          return o.value.toLowerCase() === String(nombreCategoria).toLowerCase();
+        });
+        if (yaExiste) return;
+        const opt = document.createElement('option');
+        opt.value = nombreCategoria;
+        opt.textContent = nombreCategoria;
+        opt.dataset.categoriaCustom = '1';
+        if (optCrear) sel.insertBefore(opt, optCrear);
+        else sel.appendChild(opt);
+      });
+      poblarFiltrosCategoria();
+    }
+
+    // Filtros por categoría en Inventario, Facturación y Analíticas (mismas opciones del formulario)
+    function poblarFiltrosCategoria() {
+      const selFormCat = document.getElementById('prod-categoria');
+      if (!selFormCat) return;
+      const valores = Array.from(selFormCat.options)
+        .filter(function (o) { return o.value !== '__crear_categoria__'; })
+        .map(function (o) { return o.value; });
+      productos.forEach(function (p) {
+        if (p.categoria && !valores.includes(p.categoria)) valores.push(p.categoria);
+      });
+      ['filtro-categoria-catalogo', 'filtro-categoria-pos', 'ana-categoria'].forEach(function (idSel) {
+        const sel = document.getElementById(idSel);
+        if (!sel) return;
+        const previo = sel.value;
+        sel.innerHTML =
+          '<option value="">Todas las categorías</option>' +
+          valores.map(function (v) {
+            return '<option value="' + escaparHTML(v) + '">' + escaparHTML(v) + '</option>';
+          }).join('');
+        sel.value = valores.includes(previo) ? previo : '';
+      });
+    }
+
+    function guardarCategoriasPersonalizadas() {
+      try {
+        localStorage.setItem(STORAGE_KEY_CATEGORIAS_CUSTOM, JSON.stringify(categoriasPersonalizadas));
+      } catch (e) {}
+    }
 
     function actualizarMetricasCatalogo() {
       const metricaSku = document.getElementById('metrica-referencias-catalogo');
@@ -3149,12 +4032,23 @@ function formatearMiles(num) {
       const labelStock = document.getElementById('label-stock-producto');
       if (!categoria || !tipo || !config) return;
 
-      const esComponente = categoria.value === 'Componentes';
+      const grupoNuevaCategoria = document.getElementById('grupo-nueva-categoria');
+      if (grupoNuevaCategoria) {
+        grupoNuevaCategoria.hidden = categoria.value !== '__crear_categoria__';
+      }
+
+      const esComponente = categoria.value === 'Componentes' || categoria.value === 'Microcontroladores';
+      const esGerente = esGerenteActual();
       const tipoComponente = tipo.value;
       const requiereVoltaje = tipoComponente === 'capacitor' || tipoComponente === 'diodo';
       const requiereTolerancia = tipoComponente === 'resistencia';
       config.hidden = !esComponente && variantesFormulario.length === 0;
-      tipo.disabled = !esComponente;
+      // Crear/editar la configuración del componente (tipo + variantes nuevas) es exclusivo del Gerente
+      tipo.disabled = !esComponente || !esGerente;
+      ['prod-variante-valor', 'prod-variante-voltaje', 'prod-variante-tolerancia', 'prod-variante-stock'].forEach(function (idCampo) {
+        const campo = document.getElementById(idCampo);
+        if (campo) campo.disabled = !esGerente;
+      });
       if (alerta) alerta.hidden = esComponente || variantesFormulario.length === 0;
       if (grupoVoltaje) grupoVoltaje.hidden = !requiereVoltaje;
       if (grupoTolerancia) grupoTolerancia.hidden = !requiereTolerancia;
@@ -3166,6 +4060,8 @@ function formatearMiles(num) {
             ? 'Capacitancia *'
             : tipoComponente === 'diodo'
             ? 'Referencia del diodo *'
+            : tipoComponente === 'microcontrolador'
+            ? 'Modelo del microcontrolador *'
             : 'Referencia / modelo *';
       }
       if (inputValor) {
@@ -3178,6 +4074,8 @@ function formatearMiles(num) {
             ? 'Ej. 1N4007'
             : tipoComponente === 'transistor'
             ? 'Ej. BC547'
+            : tipoComponente === 'microcontrolador'
+            ? 'Ej. ESP32-WROOM-32'
             : 'Ej. Referencia del componente';
       }
       if (labelVoltaje) {
@@ -3189,7 +4087,12 @@ function formatearMiles(num) {
           tipoComponente === 'diodo' ? 'Ej. 1000 V' : 'Ej. 25 V';
       }
       if (inputTolerancia && !requiereTolerancia) inputTolerancia.value = '';
-      if (btnAgregar) btnAgregar.disabled = !esComponente;
+      if (btnAgregar) {
+        btnAgregar.disabled = !esComponente || !esGerente;
+        btnAgregar.title = !esGerente
+          ? 'Solo el rol Gerente puede crear variantes desde cero'
+          : 'Agregar variante a la lista (luego guarda el producto)';
+      }
       if (stockInput) {
         stockInput.disabled = variantesFormulario.length > 0;
         if (variantesFormulario.length) {
@@ -3206,6 +4109,10 @@ function formatearMiles(num) {
     const btnAgregarVariante = document.getElementById('btn-agregar-variante');
     if (btnAgregarVariante) {
       btnAgregarVariante.addEventListener('click', function () {
+        if (!esGerenteActual()) {
+          mostrarNotificacion('Solo el rol Gerente puede crear variantes/componentes desde cero. Pide acceso a Gerencia.', 'lock');
+          return;
+        }
         const tipo = document.getElementById('prod-tipo-componente').value;
         const valorInput = document.getElementById('prod-variante-valor');
         const voltajeInput = document.getElementById('prod-variante-voltaje');
@@ -3270,16 +4177,27 @@ function formatearMiles(num) {
     if (categoriaProductoInput) {
       categoriaProductoInput.addEventListener('change', actualizarFormularioComponentes);
       categoriaProductoInput.addEventListener('change', function () {
-        if (categoriaProductoInput.value !== 'Componentes') return;
+        if (categoriaProductoInput.value === 'Microcontroladores' && esGerenteActual()) {
+          tipoComponenteInput.value = 'microcontrolador';
+          actualizarFormularioComponentes();
+        }
+        if (
+          categoriaProductoInput.value !== 'Componentes' &&
+          categoriaProductoInput.value !== 'Microcontroladores'
+        ) return;
         const iconos = {
           resistencia: 'settings_input_component',
           capacitor: 'battery_charging_full',
           diodo: 'flash_on',
           transistor: 'memory',
+          microcontrolador: 'memory',
           otro: 'settings_input_component'
         };
         const icono = document.getElementById('prod-icono');
-        if (icono) icono.value = iconos[tipoComponenteInput.value] || 'settings_input_component';
+        if (icono && esGerenteActual()) {
+          icono.value = iconos[tipoComponenteInput.value] || 'settings_input_component';
+          sincronizarSelectorIconos();
+        }
       });
     }
     if (tipoComponenteInput) {
@@ -3292,11 +4210,33 @@ function formatearMiles(num) {
           capacitor: 'battery_charging_full',
           diodo: 'flash_on',
           transistor: 'memory',
+          microcontrolador: 'memory',
           otro: 'settings_input_component'
         };
         const icono = document.getElementById('prod-icono');
-        if (icono && categoriaProductoInput && categoriaProductoInput.value === 'Componentes') {
+        if (
+          icono && esGerenteActual() && categoriaProductoInput &&
+          (categoriaProductoInput.value === 'Componentes' || categoriaProductoInput.value === 'Microcontroladores')
+        ) {
           icono.value = iconos[tipoComponenteInput.value] || 'settings_input_component';
+          sincronizarSelectorIconos();
+        }
+      });
+    }
+
+    if (categoriaProductoInput) {
+      categoriaProductoInput.addEventListener('change', function () {
+        if (categoriaProductoInput.value === '__crear_categoria__') {
+          if (!esGerenteActual()) {
+            categoriaProductoInput.value = ultimaCategoriaValida || 'Microcontroladores';
+            actualizarFormularioComponentes();
+            mostrarNotificacion('Solo el rol Gerente puede crear categorías nuevas.', 'lock');
+            return;
+          }
+          const inpNuevaCat = document.getElementById('prod-categoria-nueva');
+          if (inpNuevaCat) setTimeout(function () { inpNuevaCat.focus(); }, 50);
+        } else {
+          ultimaCategoriaValida = categoriaProductoInput.value;
         }
       });
     }
@@ -3350,7 +4290,18 @@ function formatearMiles(num) {
 
       document.getElementById('prod-sku').value = prod.id;
       document.getElementById('prod-nombre').value = prod.nombre;
-      document.getElementById('prod-categoria').value = prod.categoria;
+      const selCatCargar = document.getElementById('prod-categoria');
+      if (selCatCargar && !Array.from(selCatCargar.options).some(function (o) { return o.value === prod.categoria; })) {
+        const optCat = document.createElement('option');
+        optCat.value = prod.categoria;
+        optCat.textContent = prod.categoria;
+        optCat.dataset.categoriaCustom = '1';
+        const optCrearCat = selCatCargar.querySelector('option[value="__crear_categoria__"]');
+        if (optCrearCat) selCatCargar.insertBefore(optCat, optCrearCat);
+        else selCatCargar.appendChild(optCat);
+      }
+      selCatCargar.value = prod.categoria;
+      ultimaCategoriaValida = prod.categoria;
       document.getElementById('prod-icono').value = prod.icono;
       document.getElementById('prod-precio').value = prod.precio;
       document.getElementById('prod-stock').value = prod.stock;
@@ -3362,6 +4313,7 @@ function formatearMiles(num) {
       });
       renderizarVariantesFormulario();
       actualizarFormularioComponentes();
+      sincronizarSelectorIconos();
     }
 
     function limpiarFormProducto() {
@@ -3372,16 +4324,22 @@ function formatearMiles(num) {
       if (tituloForm) tituloForm.textContent = 'Crear Nuevo Producto';
       const inputSku = document.getElementById('prod-sku');
       if (inputSku) inputSku.value = generarSiguienteSku();
+      const selCatLimpiar = document.getElementById('prod-categoria');
+      if (selCatLimpiar) ultimaCategoriaValida = selCatLimpiar.value;
       variantesFormulario = [];
       renderizarVariantesFormulario();
       actualizarFormularioComponentes();
+      sincronizarSelectorIconos();
     }
 
     function renderizarCatalogo(filtro) {
       const tbody = document.getElementById('tabla-productos-catalogo');
       if (!tbody) return;
       const q = (filtro || '').toLowerCase();
+      const selFiltroCat = document.getElementById('filtro-categoria-catalogo');
+      const categoriaFiltro = selFiltroCat ? selFiltroCat.value : '';
       const lista = productos.filter(function (p) {
+        if (categoriaFiltro && p.categoria !== categoriaFiltro) return false;
         return (
           p.nombre.toLowerCase().includes(q) ||
           p.categoria.toLowerCase().includes(q) ||
@@ -3402,7 +4360,7 @@ function formatearMiles(num) {
 
       if (lista.length === 0) {
         tbody.innerHTML =
-          '<tr><td colspan="6" style="text-align:center;padding:1.75rem;color:var(--text-secondary);">No se encontraron productos que coincidan con la búsqueda.</td></tr>';
+          '<tr><td colspan="6" style="text-align:center;padding:1.75rem;color:var(--text-secondary);">No se encontraron productos con la búsqueda y/o categoría seleccionada. Prueba con «Todas las categorías».</td></tr>';
         return;
       }
 
@@ -3476,6 +4434,7 @@ function formatearMiles(num) {
             return item.id === btn.dataset.editarProd;
           });
           if (encontrado) {
+            setPanelCatalogoOculto(false);
             seleccionarDetalleCatalogo(encontrado);
             cargarProductoEnFormulario(encontrado);
           }
@@ -3523,15 +4482,352 @@ function formatearMiles(num) {
         renderizarCatalogo(inputBuscarCat.value);
       });
     }
+    const selFiltroCategoriaCatalogo = document.getElementById('filtro-categoria-catalogo');
+    if (selFiltroCategoriaCatalogo) {
+      selFiltroCategoriaCatalogo.addEventListener('change', function () {
+        renderizarCatalogo(inputBuscarCat ? inputBuscarCat.value : '');
+      });
+    }
 
     const btnNuevoProducto = document.getElementById('btn-nuevo-producto');
     if (btnNuevoProducto) {
       btnNuevoProducto.addEventListener('click', function () {
+        setPanelCatalogoOculto(false);
         limpiarFormProducto();
         const inputNombre = document.getElementById('prod-nombre');
         if (inputNombre) inputNombre.focus();
       });
     }
+
+    // --- Modal "Crear desde cero": biblioteca de íconos + categoría nueva/existente ---
+    const modalDesdeCero = document.getElementById('modal-desde-cero-overlay');
+    let iconoAlAbrirModalDesdeCero = 'memory';
+
+    function poblarSelectCategoriaModal() {
+      const selModalCat = document.getElementById('sel-categoria-modal');
+      const selFormCat = document.getElementById('prod-categoria');
+      if (!selModalCat || !selFormCat) return;
+      const valorPrevio = selModalCat.value;
+      selModalCat.innerHTML = Array.from(selFormCat.options)
+        .filter(function (o) { return o.value !== '__crear_categoria__'; })
+        .map(function (o) {
+          return '<option value="' + escaparHTML(o.value) + '">' + escaparHTML(o.textContent) + '</option>';
+        })
+        .join('');
+      if (Array.from(selModalCat.options).some(function (o) { return o.value === valorPrevio; })) {
+        selModalCat.value = valorPrevio;
+      }
+    }
+
+    function renderizarListaCategoriasPersonalizadas() {
+      const cont = document.getElementById('lista-categorias-personalizadas');
+      if (!cont) return;
+      if (!categoriasPersonalizadas.length) {
+        cont.innerHTML =
+          '<p class="ayuda-campo-pos" style="margin:0;">Aún no creaste categorías personalizadas. Las categorías base (plantillas) no se pueden eliminar.</p>';
+        return;
+      }
+      cont.innerHTML = categoriasPersonalizadas.map(function (nombreCategoria) {
+        const enUso = productos.filter(function (p) { return p.categoria === nombreCategoria; }).length;
+        return (
+          '<div class="fila-categoria-custom">' +
+          '<div><strong style="display:block;font-size:0.88rem;color:var(--text-primary);">' + escaparHTML(nombreCategoria) + '</strong>' +
+          '<span class="conteo-cat">' + (enUso ? enUso + (enUso === 1 ? ' producto la usa' : ' productos la usan') : 'Sin productos asignados') + '</span></div>' +
+          '<button type="button" class="btn-pos-secundario btn-pos-sm" style="color:#ef4444;" data-borrar-categoria="' + escaparHTML(nombreCategoria) + '" title="Eliminar categoría" aria-label="Eliminar categoría ' + escaparHTML(nombreCategoria) + '">' +
+          '<i class="material-icons" style="font-size:0.95rem;" aria-hidden="true">delete</i><span>Eliminar</span></button>' +
+          '</div>'
+        );
+      }).join('');
+      cont.querySelectorAll('[data-borrar-categoria]').forEach(function (btn) {
+        btn.addEventListener('click', async function () {
+          const nombreCategoria = btn.dataset.borrarCategoria;
+          const enUso = productos.filter(function (p) { return p.categoria === nombreCategoria; }).length;
+          if (enUso > 0) {
+            mostrarNotificacion(
+              'No se puede eliminar "' + nombreCategoria + '": la usan ' + enUso + (enUso === 1 ? ' producto' : ' productos') + '. Cámbiales la categoría primero.',
+              'lock'
+            );
+            return;
+          }
+          const confirmado = await confirmarAccionPOS({
+            titulo: 'Eliminar categoría',
+            mensaje: '¿Eliminar la categoría personalizada <strong>"' + escaparHTML(nombreCategoria) + '"</strong>?',
+            detalle: 'Las categorías base (plantillas) no se afectan. Esta categoría desaparecerá de la lista.',
+            textoConfirmar: 'Sí, eliminar'
+          });
+          if (!confirmado) return;
+          categoriasPersonalizadas = categoriasPersonalizadas.filter(function (c) {
+            return c !== nombreCategoria;
+          });
+          guardarCategoriasPersonalizadas();
+          asegurarOpcionesCategorias();
+          poblarSelectCategoriaModal();
+          const selFormCat = document.getElementById('prod-categoria');
+          if (selFormCat && selFormCat.value === nombreCategoria) {
+            selFormCat.value = 'Microcontroladores';
+            ultimaCategoriaValida = 'Microcontroladores';
+            actualizarFormularioComponentes();
+          }
+          renderizarListaCategoriasPersonalizadas();
+          mostrarNotificacion('Categoría "' + nombreCategoria + '" eliminada', 'delete');
+        });
+      });
+    }
+
+    function abrirModalDesdeCero() {
+      if (!esGerenteActual()) {
+        mostrarNotificacion('Solo el rol Gerente puede crear desde cero (íconos y categorías nuevas).', 'lock');
+        return;
+      }
+      if (!modalDesdeCero) return;
+      const selIcono = document.getElementById('prod-icono');
+      iconoAlAbrirModalDesdeCero = selIcono ? selIcono.value : 'memory';
+      poblarSelectCategoriaModal();
+      renderizarListaCategoriasPersonalizadas();
+
+      const buscadorIconos = document.getElementById('buscador-iconos-modal');
+      if (buscadorIconos) buscadorIconos.value = '';
+      renderizarSelectorIconos('');
+
+      const selFormCat = document.getElementById('prod-categoria');
+      const radioExistente = document.getElementById('radio-categoria-existente-modal');
+      const radioNueva = document.getElementById('radio-categoria-nueva-modal');
+      const selModalCat = document.getElementById('sel-categoria-modal');
+      const inpModalCat = document.getElementById('inp-categoria-modal');
+      if (selFormCat && selFormCat.value === '__crear_categoria__') {
+        if (radioNueva) radioNueva.checked = true;
+        const inpFormCat = document.getElementById('prod-categoria-nueva');
+        if (inpModalCat) inpModalCat.value = inpFormCat ? inpFormCat.value : '';
+      } else {
+        if (radioExistente) radioExistente.checked = true;
+        if (selModalCat && selFormCat) selModalCat.value = selFormCat.value;
+      }
+      sincronizarInputsCategoriaModal();
+      modalDesdeCero.classList.remove('oculto');
+      if (buscadorIconos) buscadorIconos.focus();
+    }
+
+    function cerrarModalDesdeCero(restaurarIcono) {
+      if (!modalDesdeCero) return;
+      modalDesdeCero.classList.add('oculto');
+      if (restaurarIcono) {
+        const selIcono = document.getElementById('prod-icono');
+        if (selIcono) selIcono.value = iconoAlAbrirModalDesdeCero;
+        sincronizarSelectorIconos();
+      }
+    }
+
+    function sincronizarInputsCategoriaModal() {
+      const radioNueva = document.getElementById('radio-categoria-nueva-modal');
+      const selModalCat = document.getElementById('sel-categoria-modal');
+      const inpModalCat = document.getElementById('inp-categoria-modal');
+      const esNueva = radioNueva && radioNueva.checked;
+      if (selModalCat) selModalCat.disabled = esNueva;
+      if (inpModalCat) inpModalCat.disabled = !esNueva;
+    }
+
+    const btnAbrirDesdeCeroForm = document.getElementById('btn-abrir-crear-desde-cero');
+    if (btnAbrirDesdeCeroForm) {
+      btnAbrirDesdeCeroForm.addEventListener('click', abrirModalDesdeCero);
+    }
+    const btnDesdeCeroToolbar = document.getElementById('btn-crear-desde-cero-inventario');
+    if (btnDesdeCeroToolbar) {
+      btnDesdeCeroToolbar.addEventListener('click', function () {
+        if (!esGerenteActual()) {
+          mostrarNotificacion('Solo el rol Gerente puede crear desde cero (íconos y categorías nuevas).', 'lock');
+          return;
+        }
+        setPanelCatalogoOculto(false);
+        limpiarFormProducto();
+        abrirModalDesdeCero();
+        const nombreInp = document.getElementById('prod-nombre');
+        if (nombreInp) nombreInp.focus();
+      });
+    }
+    const btnCerrarDesdeCero = document.getElementById('btn-cerrar-modal-desde-cero');
+    if (btnCerrarDesdeCero) {
+      btnCerrarDesdeCero.addEventListener('click', function () { cerrarModalDesdeCero(true); });
+    }
+    const btnCancelarDesdeCero = document.getElementById('btn-cancelar-desde-cero');
+    if (btnCancelarDesdeCero) {
+      btnCancelarDesdeCero.addEventListener('click', function () { cerrarModalDesdeCero(true); });
+    }
+    if (modalDesdeCero) {
+      modalDesdeCero.addEventListener('click', function (e) {
+        if (e.target === modalDesdeCero) cerrarModalDesdeCero(true);
+      });
+    }
+    const buscadorIconosModal = document.getElementById('buscador-iconos-modal');
+    if (buscadorIconosModal) {
+      buscadorIconosModal.addEventListener('input', function () {
+        renderizarSelectorIconos(buscadorIconosModal.value);
+      });
+    }
+    ['radio-categoria-existente-modal', 'radio-categoria-nueva-modal'].forEach(function (idRadio) {
+      const radio = document.getElementById(idRadio);
+      if (radio) radio.addEventListener('change', sincronizarInputsCategoriaModal);
+    });
+    const btnAplicarDesdeCero = document.getElementById('btn-aplicar-desde-cero');
+    if (btnAplicarDesdeCero) {
+      btnAplicarDesdeCero.addEventListener('click', function () {
+        if (!esGerenteActual()) {
+          mostrarNotificacion('Solo el rol Gerente puede crear desde cero (íconos y categorías nuevas).', 'lock');
+          return;
+        }
+        const selFormCat = document.getElementById('prod-categoria');
+        const radioNueva = document.getElementById('radio-categoria-nueva-modal');
+        if (radioNueva && radioNueva.checked) {
+          const inpModalCat = document.getElementById('inp-categoria-modal');
+          const nombreCategoriaNueva = inpModalCat ? inpModalCat.value.trim() : '';
+          if (nombreCategoriaNueva.length < 3) {
+            mostrarNotificacion('Escribe el nombre de la categoría nueva (mínimo 3 caracteres).', 'warning');
+            if (inpModalCat) inpModalCat.focus();
+            return;
+          }
+          const yaExiste = Array.from(selFormCat.options).some(function (o) {
+            return o.value !== '__crear_categoria__' && o.value.toLowerCase() === nombreCategoriaNueva.toLowerCase();
+          });
+          if (yaExiste) {
+            mostrarNotificacion('La categoría "' + nombreCategoriaNueva + '" ya existe. Úsala como existente o elige otro nombre.', 'warning');
+            return;
+          }
+          selFormCat.value = '__crear_categoria__';
+          const inpFormCat = document.getElementById('prod-categoria-nueva');
+          if (inpFormCat) inpFormCat.value = nombreCategoriaNueva;
+        } else {
+          const selModalCat = document.getElementById('sel-categoria-modal');
+          if (!selModalCat || !selModalCat.value) {
+            mostrarNotificacion('Selecciona una categoría existente.', 'warning');
+            return;
+          }
+          selFormCat.value = selModalCat.value;
+          ultimaCategoriaValida = selModalCat.value;
+        }
+        actualizarFormularioComponentes();
+        sincronizarSelectorIconos();
+        cerrarModalDesdeCero(false);
+        mostrarNotificacion('Ícono y categoría aplicados. Completa el resto del producto y guarda.', 'add_circle');
+      });
+    }
+
+    // --- Paneles derechos ocultables (Catálogo, Clientes y Facturación), como el menú lateral ---
+    let permisoInventarioSesion = false;
+    let permisoDirectorioSesion = false;
+    let permisoFacturacionSesion = false;
+
+    function leerPanelOcultoStorage(clave) {
+      try { return localStorage.getItem(clave) === '1'; } catch (e) { return false; }
+    }
+
+    const panelesOcultables = {
+      catalogo: {
+        panelId: 'panel-form-catalogo',
+        gridId: 'grid-catalogo-pc',
+        solapaId: 'btn-mostrar-panel-form-catalogo',
+        storageKey: 'elpuntotech_panel_catalogo_oculto',
+        oculto: leerPanelOcultoStorage('elpuntotech_panel_catalogo_oculto'),
+        permiso: function () { return permisoInventarioSesion; },
+        toggleId: 'btn-toggle-panel-form-catalogo',
+        labelOcultar: 'Ocultar panel',
+        labelMostrar: 'Mostrar panel'
+      },
+      directorio: {
+        panelId: 'panel-form-directorio',
+        gridId: 'grid-directorio-pc',
+        solapaId: 'btn-mostrar-panel-directorio',
+        storageKey: 'elpuntotech_panel_directorio_oculto',
+        oculto: leerPanelOcultoStorage('elpuntotech_panel_directorio_oculto'),
+        permiso: function () { return permisoDirectorioSesion; },
+        toggleId: 'btn-ocultar-panel-directorio',
+        labelOcultar: 'Ocultar panel',
+        labelMostrar: 'Mostrar panel'
+      },
+      ticket: {
+        panelId: 'panel-ticket-factura',
+        gridId: 'grid-facturacion-pc',
+        solapaId: 'btn-mostrar-panel-ticket',
+        storageKey: 'elpuntotech_panel_ticket_oculto',
+        oculto: leerPanelOcultoStorage('elpuntotech_panel_ticket_oculto'),
+        permiso: function () { return permisoFacturacionSesion; },
+        toggleId: 'btn-ocultar-panel-ticket',
+        labelOcultar: 'Ocultar ticket',
+        labelMostrar: 'Mostrar ticket'
+      }
+    };
+
+    function sincronizarPanelOcultable(cfg) {
+      const panel = document.getElementById(cfg.panelId);
+      const grid = document.getElementById(cfg.gridId);
+      const solapa = document.getElementById(cfg.solapaId);
+      if (!panel) return;
+      const puede = !!cfg.permiso();
+      const mostrar = puede && !cfg.oculto;
+      panel.style.display = mostrar ? '' : 'none';
+      if (grid) grid.classList.toggle('panel-derecho-oculto', !mostrar);
+      if (solapa) solapa.classList.toggle('oculto', mostrar || !puede);
+      // Botón toggle en flujo normal (sin elementos flotantes): etiqueta según estado
+      if (cfg.toggleId) {
+        const btnToggle = document.getElementById(cfg.toggleId);
+        if (btnToggle) {
+          const spanBtn = btnToggle.querySelector('span');
+          if (spanBtn) spanBtn.textContent = cfg.oculto ? cfg.labelMostrar : cfg.labelOcultar;
+          const iconoBtn = btnToggle.querySelector('i.material-icons');
+          if (iconoBtn) iconoBtn.textContent = cfg.oculto ? 'chevron_left' : 'chevron_right';
+          btnToggle.setAttribute('aria-expanded', String(mostrar));
+          btnToggle.title = (cfg.oculto ? cfg.labelMostrar : cfg.labelOcultar) + ' (panel derecho)';
+        }
+      }
+    }
+
+    function sincronizarTodosPanelesOcultables() {
+      Object.keys(panelesOcultables).forEach(function (clavePanel) {
+        sincronizarPanelOcultable(panelesOcultables[clavePanel]);
+      });
+    }
+
+    function setPanelOcultable(cfg, oculto) {
+      cfg.oculto = !!oculto;
+      try { localStorage.setItem(cfg.storageKey, cfg.oculto ? '1' : '0'); } catch (e) {}
+      sincronizarPanelOcultable(cfg);
+    }
+
+    // Compatibilidad con llamadas existentes del Catálogo
+    function sincronizarVisibilidadPanelCatalogo() {
+      sincronizarPanelOcultable(panelesOcultables.catalogo);
+    }
+    function setPanelCatalogoOculto(oculto) {
+      setPanelOcultable(panelesOcultables.catalogo, oculto);
+    }
+
+    [
+      { idBtn: 'btn-ocultar-panel-form-catalogo', clave: 'catalogo', mensaje: 'Panel de creación/edición oculto. Reábrelo con «Mostrar panel» en la barra de Inventario.' },
+      { idBtn: 'btn-ocultar-panel-directorio', clave: 'directorio', mensaje: 'Panel de registro oculto. Reábrelo con «Mostrar panel» en esta misma vista.' },
+      { idBtn: 'btn-ocultar-panel-ticket', clave: 'ticket', mensaje: 'Ticket oculto. Reábrelo con «Mostrar ticket» en esta misma vista.' }
+    ].forEach(function (cfgBtn) {
+      const btn = document.getElementById(cfgBtn.idBtn);
+      if (!btn) return;
+      btn.addEventListener('click', function () {
+        const cfg = panelesOcultables[cfgBtn.clave];
+        const vaOculto = !cfg.oculto;
+        setPanelOcultable(cfg, vaOculto);
+        if (vaOculto) mostrarNotificacion(cfgBtn.mensaje, 'view_column');
+      });
+    });
+    Object.keys(panelesOcultables).forEach(function (clavePanel) {
+      const cfg = panelesOcultables[clavePanel];
+      const solapa = document.getElementById(cfg.solapaId);
+      if (!solapa) return;
+      solapa.addEventListener('click', function () {
+        setPanelOcultable(cfg, false);
+      });
+    });
+    const btnTogglePanelCat2 = document.getElementById('btn-toggle-panel-form-catalogo');
+    if (btnTogglePanelCat2) {
+      btnTogglePanelCat2.addEventListener('click', function () {
+        setPanelOcultable(panelesOcultables.catalogo, !panelesOcultables.catalogo.oculto);
+      });
+    }
+    sincronizarTodosPanelesOcultables();
 
     const btnEditarPreviewCat = document.getElementById('btn-editar-preview-cat');
     if (btnEditarPreviewCat) {
@@ -3539,7 +4835,10 @@ function formatearMiles(num) {
         const prod = productos.find(function (p) {
           return p.id === productoSeleccionadoSku;
         });
-        if (prod) cargarProductoEnFormulario(prod);
+        if (prod) {
+          setPanelCatalogoOculto(false);
+          cargarProductoEnFormulario(prod);
+        }
       });
     }
 
@@ -3550,19 +4849,47 @@ function formatearMiles(num) {
 
     const formProducto = document.getElementById('form-producto-pc');
     if (formProducto) {
+      asegurarOpcionesCategorias();
       limpiarFormProducto();
 
       formProducto.addEventListener('submit', function (e) {
         e.preventDefault();
         const sku = document.getElementById('prod-sku').value.trim().toUpperCase();
         const nombre = document.getElementById('prod-nombre').value.trim();
-        const categoria = document.getElementById('prod-categoria').value;
+        let categoria = document.getElementById('prod-categoria').value;
         const icono = document.getElementById('prod-icono').value;
         const precio = Number(document.getElementById('prod-precio').value);
         const stockInput = document.getElementById('prod-stock');
         const stockBase = parseInt(stockInput.value, 10);
         const descripcion = document.getElementById('prod-descripcion').value.trim();
         const tipoComponente = document.getElementById('prod-tipo-componente').value;
+
+        // Categoría nueva desde cero (Gerente): se suma a las plantillas, no las reemplaza
+        let categoriaCreadaDesdeCero = '';
+        if (categoria === '__crear_categoria__') {
+          if (!esGerenteActual()) {
+            mostrarNotificacion('Solo el rol Gerente puede crear categorías nuevas.', 'lock');
+            return;
+          }
+          const inpNuevaCat = document.getElementById('prod-categoria-nueva');
+          const nombreCategoriaNueva = inpNuevaCat ? inpNuevaCat.value.trim() : '';
+          if (nombreCategoriaNueva.length < 3) {
+            mostrarNotificacion('Escribe el nombre de la categoría nueva (mínimo 3 caracteres).', 'warning');
+            if (inpNuevaCat) inpNuevaCat.focus();
+            return;
+          }
+          const selCatSubmit = document.getElementById('prod-categoria');
+          const categoriaDuplicada = Array.from(selCatSubmit.options).some(function (o) {
+            return o.value !== '__crear_categoria__' && o.value.toLowerCase() === nombreCategoriaNueva.toLowerCase();
+          });
+          if (categoriaDuplicada) {
+            mostrarNotificacion('La categoría "' + nombreCategoriaNueva + '" ya existe en la lista.', 'warning');
+            return;
+          }
+          categoria = nombreCategoriaNueva;
+          categoriaCreadaDesdeCero = nombreCategoriaNueva;
+        }
+
         const variantes = variantesFormulario.map(function (variante) {
           const copia = Object.assign({}, variante);
           if (tipoComponente !== 'resistencia') copia.tolerancia = '';
@@ -3585,12 +4912,32 @@ function formatearMiles(num) {
           return;
         }
 
-        if (categoria !== 'Componentes' && variantes.length) {
+        if (categoria !== 'Componentes' && categoria !== 'Microcontroladores' && variantes.length) {
           mostrarNotificacion(
-            'Conserva la categoría Componentes o elimina las variantes antes de guardar',
+            'Conserva la categoría Componentes o Microcontroladores, o elimina las variantes antes de guardar',
             'warning'
           );
           return;
+        }
+
+        // Punto 4: crear variantes/componentes desde cero es exclusivo del Gerente.
+        // No-Gerentes sí pueden guardar productos simples y conservar variantes ya existentes al editar.
+        if (!esGerenteActual() && !productoEditandoSku && variantes.length) {
+          mostrarNotificacion(
+            'Solo el rol Gerente puede crear variantes/componentes desde cero. Guarda el producto sin variantes o pide acceso a Gerencia.',
+            'lock'
+          );
+          return;
+        }
+        if (!esGerenteActual() && productoEditandoSku) {
+          const original = productos.find(function (p) { return p.id === productoEditandoSku; });
+          if (original && (original.variantes || []).length !== variantes.length) {
+            // Variantes nuevas (o retiradas en bloque) quedan para Gerencia; se conserva el catálogo actual
+            if (variantes.length > (original.variantes || []).length) {
+              mostrarNotificacion('Solo el rol Gerente puede crear variantes nuevas desde cero.', 'lock');
+              return;
+            }
+          }
         }
 
         if (!sku || !nombre) {
@@ -3623,7 +4970,8 @@ function formatearMiles(num) {
           precio: precio,
           stock: stock,
           descripcion: descripcion || 'Componente electrónico disponible en inventario.',
-          tipoComponente: categoria === 'Componentes' ? tipoComponente : '',
+          tipoComponente:
+            categoria === 'Componentes' || categoria === 'Microcontroladores' ? tipoComponente : '',
           variantes: variantes
         };
 
@@ -3667,6 +5015,15 @@ function formatearMiles(num) {
           productos.unshift(datosProducto);
           productoSeleccionadoSku = datosProducto.id;
           mostrarNotificacion('Producto ' + datosProducto.id + ' agregado al catálogo', 'add_circle');
+        }
+
+        if (categoriaCreadaDesdeCero) {
+          if (!categoriasPersonalizadas.some(function (c) { return c.toLowerCase() === categoriaCreadaDesdeCero.toLowerCase(); })) {
+            categoriasPersonalizadas.push(categoriaCreadaDesdeCero);
+            guardarCategoriasPersonalizadas();
+          }
+          asegurarOpcionesCategorias();
+          mostrarNotificacion('Categoría "' + categoriaCreadaDesdeCero + '" creada y agregada a la lista', 'new_releases');
         }
 
         limpiarFormProducto();
@@ -3729,6 +5086,7 @@ function formatearMiles(num) {
             return e.id === id;
           });
           if (!ent) return;
+          setPanelOcultable(panelesOcultables.directorio, false);
           entidadEditandoId = ent.id;
           document.getElementById('titulo-form-entidad').textContent = 'Editar Registro';
           document.getElementById('ent-tipo').value = ent.tipo;
@@ -3795,7 +5153,10 @@ function formatearMiles(num) {
       if (t) t.textContent = 'Crear Nuevo Registro';
     }
 
-    if (btnNuevoDir) btnNuevoDir.addEventListener('click', limpiarFormDirectorio);
+    if (btnNuevoDir) btnNuevoDir.addEventListener('click', function () {
+      setPanelOcultable(panelesOcultables.directorio, false);
+      limpiarFormDirectorio();
+    });
     if (btnDescartarDir) btnDescartarDir.addEventListener('click', limpiarFormDirectorio);
 
     if (formDirectorio) {
@@ -4051,6 +5412,42 @@ const formConfigDian = document.getElementById('form-config-dian');
     }
 
     // --- Ficha de Colaboradores ---
+    let colaboradorFotoTemporal = '';
+
+    function sincronizarPreviewFotoColaborador() {
+      const preview = document.getElementById('colab-foto-preview');
+      const btnQuitar = document.getElementById('btn-quitar-foto-colab');
+      if (preview) {
+        preview.innerHTML = colaboradorFotoTemporal
+          ? '<img src="' + colaboradorFotoTemporal + '" alt="Foto del colaborador">'
+          : '<i class="material-icons" aria-hidden="true">person</i>';
+      }
+      if (btnQuitar) btnQuitar.style.display = colaboradorFotoTemporal ? 'inline-flex' : 'none';
+    }
+
+    const inputFotoColab = document.getElementById('colab-foto');
+    if (inputFotoColab) {
+      inputFotoColab.addEventListener('change', function () {
+        const file = inputFotoColab.files && inputFotoColab.files[0];
+        inputFotoColab.value = '';
+        if (!file) return;
+        leerArchivoImagen(file, function (dataUrl) {
+          abrirCropperDesdeDataUrl(dataUrl, 'Recortar Foto del Colaborador', function (cropped) {
+            colaboradorFotoTemporal = cropped;
+            sincronizarPreviewFotoColaborador();
+            mostrarNotificacion('Foto del colaborador lista (recorte circular aplicado)', 'photo_camera');
+          });
+        });
+      });
+    }
+    const btnQuitarFotoColab = document.getElementById('btn-quitar-foto-colab');
+    if (btnQuitarFotoColab) {
+      btnQuitarFotoColab.addEventListener('click', function () {
+        colaboradorFotoTemporal = '';
+        sincronizarPreviewFotoColaborador();
+      });
+    }
+
     function renderizarColaboradores() {
       const cont = document.getElementById('lista-colaboradores-pc');
       if (!cont) return;
@@ -4059,11 +5456,16 @@ const formConfigDian = document.getElementById('form-config-dian');
         .map(function (col) {
           const rolObj = obtenerRolPorId(col.rolId);
           const activo = col.estado === 'activo';
+          const fechaIngresoTxt = col.fechaIngreso
+            ? new Date(col.fechaIngreso + 'T00:00:00').toLocaleDateString('es-CO')
+            : 'sin fecha de inicio';
           return (
             '<div class="fila-entidad-pc">' +
             '<div class="info-entidad-izq">' +
             '<div class="avatar-circular-entidad">' +
-            escaparHTML(obtenerIniciales(col.nombre)) +
+            (col.fotoDataUrl
+              ? '<img src="' + col.fotoDataUrl + '" alt="Foto de ' + escaparHTML(col.nombre) + '">'
+              : escaparHTML(obtenerIniciales(col.nombre))) +
             '</div>' +
             '<div>' +
             '<div style="display:flex;align-items:center;gap:0.45rem;flex-wrap:wrap;">' +
@@ -4085,7 +5487,9 @@ const formConfigDian = document.getElementById('form-config-dian');
             escaparHTML(col.cargo || 'Colaborador') +
             ' · Usuario: <code>' +
             escaparHTML(col.usuario) +
-            '</code></span>' +
+            '</code><br>Inicio: ' + escaparHTML(fechaIngresoTxt) +
+            (col.descripcion ? ' · ' + escaparHTML(col.descripcion) : '') +
+            '</span>' +
             '</div>' +
             '</div>' +
             '<div style="display:flex;gap:0.4rem;">' +
@@ -4116,6 +5520,10 @@ const formConfigDian = document.getElementById('form-config-dian');
           document.getElementById('colab-clave').value = col.clave;
           document.getElementById('colab-rol').value = col.rolId;
           document.getElementById('colab-estado').value = col.estado;
+          document.getElementById('colab-fecha-ingreso').value = col.fechaIngreso || '';
+          document.getElementById('colab-descripcion').value = col.descripcion || '';
+          colaboradorFotoTemporal = col.fotoDataUrl || '';
+          sincronizarPreviewFotoColaborador();
         });
       });
 
@@ -4152,6 +5560,8 @@ const formConfigDian = document.getElementById('form-config-dian');
     function limpiarFormColaborador() {
       colaboradorEditandoId = null;
       if (formColaborador) formColaborador.reset();
+      colaboradorFotoTemporal = '';
+      sincronizarPreviewFotoColaborador();
       const claveInp = document.getElementById('colab-clave');
       if (claveInp) claveInp.value = '1234';
       const tit = document.getElementById('titulo-form-colaborador');
@@ -4173,9 +5583,17 @@ const formConfigDian = document.getElementById('form-config-dian');
         const clave = document.getElementById('colab-clave').value.trim();
         const rolId = document.getElementById('colab-rol').value;
         const estado = document.getElementById('colab-estado').value;
+        const fechaIngreso = document.getElementById('colab-fecha-ingreso').value;
+        const descripcionColab = document.getElementById('colab-descripcion').value.trim();
 
         if (!nombre || !documento || !usuario || !clave) {
           mostrarNotificacion('Completa nombre, documento, usuario y contraseña', 'warning');
+          return;
+        }
+        if (!fechaIngreso || isNaN(new Date(fechaIngreso + 'T00:00:00').getTime())) {
+          mostrarNotificacion('La fecha de inicio del colaborador es obligatoria.', 'warning');
+          const fechaInp = document.getElementById('colab-fecha-ingreso');
+          if (fechaInp) fechaInp.focus();
           return;
         }
         const usuarioDuplicado = colaboradoresSistema.some(function (c) {
@@ -4196,6 +5614,9 @@ const formConfigDian = document.getElementById('form-config-dian');
               nombre: nombre,
               documento: documento,
               cargo: cargo || 'Colaborador',
+              fechaIngreso: fechaIngreso,
+              fotoDataUrl: colaboradorFotoTemporal || '',
+              descripcion: descripcionColab,
               usuario: usuario,
               clave: clave,
               rolId: rolId,
@@ -4209,6 +5630,9 @@ const formConfigDian = document.getElementById('form-config-dian');
             nombre: nombre,
             documento: documento,
             cargo: cargo || 'Colaborador',
+            fechaIngreso: fechaIngreso,
+            fotoDataUrl: colaboradorFotoTemporal || '',
+            descripcion: descripcionColab,
             usuario: usuario,
             clave: clave,
             rolId: rolId,
@@ -4221,11 +5645,45 @@ const formConfigDian = document.getElementById('form-config-dian');
         limpiarFormColaborador();
         renderizarColaboradores();
         renderizarTablaLoginDemo();
+        if (typeof renderizarControlTurnos === 'function') renderizarControlTurnos();
       });
     }
 
     // --- Control de Turnos y Caja ---
+    function etiquetaTipoTurno(tipoTurno) {
+      if (tipoTurno === 'noche') return 'Noche (18:00 – 06:00)';
+      if (tipoTurno === 'dia') return 'Día (06:00 – 18:00)';
+      return 'Turno';
+    }
+
+    function turnoSegunHoraActual() {
+      const hora = new Date().getHours();
+      return hora >= 6 && hora < 18 ? 'dia' : 'noche';
+    }
+
+    function poblarResponsablesTurno() {
+      const selResp = document.getElementById('turno-responsable-select');
+      const selTipo = document.getElementById('turno-tipo-select');
+      if (selTipo && !estadoTurnos.turnoActivo) {
+        selTipo.value = turnoSegunHoraActual();
+      }
+      if (!selResp) return;
+      const valorPrevio = selResp.value;
+      const activos = colaboradoresSistema.filter(function (c) { return c.estado === 'activo'; });
+      selResp.innerHTML = activos.length
+        ? activos.map(function (c) {
+            return '<option value="' + escaparHTML(c.nombre) + '">' + escaparHTML(c.nombre) + ' · ' + escaparHTML(c.cargo || 'Colaborador') + '</option>';
+          }).join('')
+        : '<option value="">Operador Mostrador</option>';
+      if (sesionActual && activos.some(function (c) { return c.nombre === sesionActual.nombre; })) {
+        selResp.value = sesionActual.nombre;
+      } else if (valorPrevio && activos.some(function (c) { return c.nombre === valorPrevio; })) {
+        selResp.value = valorPrevio;
+      }
+    }
+
     function renderizarControlTurnos() {
+      poblarResponsablesTurno();
       const badge = document.getElementById('badge-estado-turno-caja');
       const zonaAbrir = document.getElementById('zona-abrir-turno');
       const zonaCerrar = document.getElementById('zona-cerrar-turno');
@@ -4235,17 +5693,18 @@ const formConfigDian = document.getElementById('form-config-dian');
 
       const activo = estadoTurnos.turnoActivo;
       if (activo) {
-        badge.textContent = 'TURNO ABIERTO';
+        badge.textContent = 'TURNO ABIERTO · ' + etiquetaTipoTurno(activo.tipoTurno).split(' ')[0].toUpperCase();
         zonaAbrir.classList.add('oculto');
         zonaCerrar.classList.remove('oculto');
         const esperado = activo.baseInicial + activo.ventasTotal;
         if (detalleActivo) {
           detalleActivo.innerHTML =
-            '<div><span>Responsable:</span><strong>' + escaparHTML(activo.responsable) + '</strong></div>' +
+            '<div><span>Turno:</span><strong>' + escaparHTML(etiquetaTipoTurno(activo.tipoTurno)) + '</strong></div>' +
+            '<div><span>Responsable (quién toma la caja):</span><strong>' + escaparHTML(activo.responsable) + '</strong></div>' +
             '<div><span>Apertura:</span><span class="celda-codigo">' + escaparHTML(activo.horaApertura) + '</span></div>' +
-            '<div><span>Base inicial:</span><span class="celda-codigo">' + formatoCOP(activo.baseInicial) + '</span></div>' +
-            '<div><span>Ventas en turno (' + activo.facturasCount + ' fac.):</span><span class="celda-codigo">' + formatoCOP(activo.ventasTotal) + '</span></div>' +
-            '<div style="border-top:1px dashed var(--border-subtle);padding-top:0.3rem;"><strong>Total esperado en caja:</strong><strong class="celda-codigo" style="color:var(--accent);">' + formatoCOP(esperado) + '</strong></div>';
+            '<div><span>Había en caja (base inicial):</span><span class="celda-codigo">' + formatoCOP(activo.baseInicial) + '</span></div>' +
+            '<div><span>Entró en el turno (' + activo.facturasCount + ' fac.):</span><span class="celda-codigo">' + formatoCOP(activo.ventasTotal) + '</span></div>' +
+            '<div style="border-top:1px dashed var(--border-subtle);padding-top:0.3rem;"><strong>Debería quedar en caja:</strong><strong class="celda-codigo" style="color:var(--accent);">' + formatoCOP(esperado) + '</strong></div>';
         }
       } else {
         badge.textContent = 'TURNO CERRADO';
@@ -4264,12 +5723,12 @@ const formConfigDian = document.getElementById('form-config-dian');
               return (
                 '<div class="fila-entidad-pc" style="flex-direction:column;align-items:stretch;gap:0.35rem;">' +
                 '<div style="display:flex;justify-content:space-between;align-items:center;">' +
-                '<strong>' + escaparHTML(t.responsable) + '</strong>' +
+                '<strong>' + escaparHTML(t.responsable) + ' <span class="badge-mono">' + escaparHTML(etiquetaTipoTurno(t.tipoTurno)) + '</span></strong>' +
                 '<span class="badge-mono">' + escaparHTML(t.horaCierre) + '</span>' +
                 '</div>' +
                 '<div style="font-size:0.8rem;color:var(--text-secondary);">' +
-                'Base: ' + formatoCOP(t.baseInicial) + ' · Ventas: ' + formatoCOP(t.ventasTotal) +
-                ' · Contado: <strong>' + formatoCOP(t.efectivoContado) + '</strong>' +
+                'Había: ' + formatoCOP(t.baseInicial) + ' · Entró: ' + formatoCOP(t.ventasTotal) +
+                ' · Quedó (contado): <strong>' + formatoCOP(t.efectivoContado) + '</strong>' +
                 '</div>' +
                 '<div style="font-size:0.8rem;color:' + colorDif + ';font-weight:600;">' +
                 'Diferencia arqueo: ' + (t.diferencia >= 0 ? '+' : '') + formatoCOP(t.diferencia) +
@@ -4292,9 +5751,16 @@ const formConfigDian = document.getElementById('form-config-dian');
           mostrarNotificacion('Ingresa una base inicial válida ($ 0 o mayor)', 'warning');
           return;
         }
+        const tipoTurnoSel = document.getElementById('turno-tipo-select');
+        const responsableSel = document.getElementById('turno-responsable-select');
+        const tipoTurno = tipoTurnoSel && tipoTurnoSel.value ? tipoTurnoSel.value : turnoSegunHoraActual();
+        const responsableTurno = (responsableSel && responsableSel.value)
+          ? responsableSel.value
+          : ((sesionActual && sesionActual.nombre) || 'Operador Mostrador');
         estadoTurnos.turnoActivo = {
           id: 'TUR-' + Date.now(),
-          responsable: (sesionActual && sesionActual.nombre) || 'Operador Mostrador',
+          tipoTurno: tipoTurno,
+          responsable: responsableTurno,
           horaApertura: new Date().toLocaleString('es-CO'),
           baseInicial: base,
           ventasTotal: 0,
@@ -4302,7 +5768,7 @@ const formConfigDian = document.getElementById('form-config-dian');
         };
         guardarEstadoTurnos();
         renderizarControlTurnos();
-        mostrarNotificacion('Turno de caja abierto con base de ' + formatoCOP(base), 'lock_open');
+        mostrarNotificacion('Turno ' + etiquetaTipoTurno(tipoTurno) + ' abierto · Responsable: ' + responsableTurno + ' · Base ' + formatoCOP(base), 'lock_open');
       });
     }
 
@@ -4323,6 +5789,7 @@ const formConfigDian = document.getElementById('form-config-dian');
 
         estadoTurnos.historial.unshift({
           id: activo.id,
+          tipoTurno: activo.tipoTurno || turnoSegunHoraActual(),
           responsable: activo.responsable,
           horaApertura: activo.horaApertura,
           horaCierre: new Date().toLocaleString('es-CO'),

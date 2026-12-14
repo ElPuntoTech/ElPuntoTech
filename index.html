@@ -4,7 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ElPuntoTech | Sistema POS y Gestión Comercial</title>
+  <meta name="description" content="Sistema POS y de gestión comercial para negocios de productos electrónicos: facturación, inventario, analíticas y control de caja.">
+  <meta name="theme-color" content="#0B1120">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="ElPuntoTech">
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="img/logo-elpuntotech.svg">
+  <link rel="apple-touch-icon" href="img/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;1,600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
@@ -180,6 +188,10 @@
           <i class="material-icons" aria-hidden="true">groups</i>
           <span>Clientes y Proveedores</span>
         </button>
+        <button type="button" class="item-nav-lateral" data-nav-vista="analiticas">
+          <i class="material-icons" aria-hidden="true">analytics</i>
+          <span>Analíticas</span>
+        </button>
         <button type="button" class="item-nav-lateral" data-nav-vista="opciones">
           <i class="material-icons" aria-hidden="true">settings</i>
           <span>Opciones y Configuración</span>
@@ -205,7 +217,11 @@
       </nav>
 
       <div class="pie-sidebar">
-        <button type="button" class="boton-salir-sidebar" id="btn-cerrar-sesion">
+        <button type="button" class="boton-salir-sidebar oculto" id="btn-instalar-app" title="Instalar ElPuntoTech como aplicación en este dispositivo" aria-label="Instalar ElPuntoTech como aplicación">
+          <i class="material-icons" aria-hidden="true">install_mobile</i>
+          <span>Instalar app</span>
+        </button>
+        <button type="button" class="boton-salir-sidebar" id="btn-cerrar-sesion" aria-label="Cerrar sesión">
           <i class="material-icons" aria-hidden="true">logout</i>
           <span>Cerrar sesión</span>
         </button>
@@ -298,30 +314,60 @@
               <span class="valor" id="metrica-estado-impresora" style="color:var(--accent);font-size:1.05rem;">POS-80 Lista</span>
             </div>
           </div>
+
+          <!-- Preview rápida de Analíticas (detalle completo en su pestaña) -->
+          <div class="panel-pos-caja preview-analiticas-inicio">
+            <div style="display:flex;align-items:center;gap:0.65rem;flex:1;min-width:0;">
+              <div class="icono-item-pos" style="width:38px;height:38px;flex:0 0 auto;">
+                <i class="material-icons" aria-hidden="true">trending_up</i>
+              </div>
+              <div style="min-width:0;">
+                <strong style="display:block;font-size:0.95rem;color:var(--text-primary);">Más vendido</strong>
+                <span id="preview-mas-vendido" style="font-size:0.86rem;color:var(--text-secondary);">Aún no hay ventas registradas.</span>
+              </div>
+            </div>
+            <button type="button" class="btn-pos-secundario btn-pos-sm" data-nav-vista="analiticas" id="btn-preview-ir-analiticas">
+              <i class="material-icons" style="font-size:1rem;" aria-hidden="true">analytics</i>
+              <span>Ver analíticas y facturas</span>
+            </button>
+          </div>
         </section>
 
         <!-- VISTA B: FACTURACIÓN -->
         <section class="vista-workspace animar-vista" data-vista="facturacion" id="vista-facturacion" style="display:none;">
-          <div class="grid-facturacion-pc">
+          <div class="grid-facturacion-pc" id="grid-facturacion-pc">
             <!-- Columna izquierda: Buscador + Productos disponibles -->
             <div class="panel-pos-caja">
-              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.85rem;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;flex-wrap:wrap;margin-bottom:0.85rem;">
                 <div>
                   <span class="etiqueta-seccion" style="margin:0;">MOSTRADOR DE VENTAS</span>
                   <h2 style="margin:0.2rem 0 0;font-size:1.35rem;">Seleccionar Productos</h2>
                 </div>
+                <button type="button" class="btn-pos-secundario btn-pos-sm" id="btn-ocultar-panel-ticket" title="Ocultar el ticket para ver más productos" aria-label="Ocultar panel del ticket">
+                  <i class="material-icons" style="font-size:1rem;" aria-hidden="true">chevron_right</i>
+                  <span>Ocultar ticket</span>
+                </button>
               </div>
 
               <div class="barra-busqueda-pos">
                 <label class="texto-solo-lector" for="buscador-productos-pos">Buscar productos por nombre, código SKU o categoría</label>
                 <input type="text" id="buscador-productos-pos" class="input-pos" placeholder="Buscar por nombre, SKU o categoría (ej. ESP32, Multímetro)...">
               </div>
+              <div class="grupo-input-pos" style="margin-bottom:0.85rem;">
+                <label for="filtro-categoria-pos">
+                  <i class="material-icons" aria-hidden="true">category</i>
+                  <span>Filtrar por categoría</span>
+                </label>
+                <select id="filtro-categoria-pos" class="input-pos">
+                  <option value="">Todas las categorías</option>
+                </select>
+              </div>
 
               <div class="lista-productos-facturacion" id="lista-productos-pos"></div>
             </div>
 
-            <!-- Columna derecha: Ticket / Comprobante de Factura -->
-            <div class="panel-ticket-factura">
+            <!-- Columna derecha: Ticket / Comprobante de Factura (ocultable) -->
+            <div class="panel-ticket-factura" id="panel-ticket-factura">
               <div class="cabecera-ticket">
                 <div>
                   <span style="font-size:0.75rem;color:var(--text-secondary);display:block;">COMPROBANTE DE VENTA</span>
@@ -417,7 +463,7 @@
 
         <!-- VISTA C: INVENTARIO Y CATÁLOGO (CRUD COMPLETO) -->
         <section class="vista-workspace animar-vista" data-vista="catalogo" id="vista-catalogo" style="display:none;">
-          <div class="grid-catalogo-pc">
+          <div class="grid-catalogo-pc" id="grid-catalogo-pc">
 
             <!-- Columna izquierda: Vista previa + Tabla CRUD de Inventario -->
             <div style="display:flex;flex-direction:column;gap:1.25rem;">
@@ -466,11 +512,23 @@
                     <h2 style="margin:0.2rem 0 0;font-size:1.35rem;">Inventario de Productos</h2>
                   </div>
                   <div style="display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;">
+                    <label class="texto-solo-lector" for="filtro-categoria-catalogo">Filtrar inventario por categoría</label>
+                    <select id="filtro-categoria-catalogo" class="input-pos" style="width:190px;">
+                      <option value="">Todas las categorías</option>
+                    </select>
                     <label class="texto-solo-lector" for="buscador-catalogo-pc">Buscar productos de inventario por código SKU, nombre o categoría</label>
                     <input type="text" id="buscador-catalogo-pc" class="input-pos" style="width:230px;" placeholder="Buscar SKU, nombre o categoría...">
+                    <button type="button" class="btn-pos-secundario btn-pos-sm" id="btn-toggle-panel-form-catalogo" title="Ocultar o mostrar el panel de creación/edición" aria-expanded="true">
+                      <i class="material-icons" style="font-size:1rem;" aria-hidden="true">chevron_right</i>
+                      <span>Ocultar panel</span>
+                    </button>
                     <button type="button" class="btn-pos-primario btn-pos-sm" id="btn-nuevo-producto">
                       <i class="material-icons" style="font-size:1rem;">add</i>
                       <span>Nuevo producto</span>
+                    </button>
+                    <button type="button" class="btn-pos-primario btn-pos-sm" id="btn-crear-desde-cero-inventario" title="Elegir ícono de la biblioteca completa y crear o usar una categoría">
+                      <i class="material-icons" style="font-size:1rem;" aria-hidden="true">add_circle</i>
+                      <span>Crear desde cero</span>
                     </button>
                   </div>
                 </div>
@@ -492,10 +550,18 @@
 
             </div>
 
-            <!-- Columna derecha: Formulario Crear / Editar Producto -->
-            <div class="panel-pos-caja">
-              <span class="etiqueta-seccion" style="margin:0;">GESTIÓN DE INVENTARIO</span>
-              <h2 style="margin:0.2rem 0 1rem;font-size:1.25rem;" id="titulo-form-producto">Crear Nuevo Producto</h2>
+            <!-- Columna derecha: Formulario Crear / Editar Producto (ocultable) -->
+            <div class="panel-pos-caja" id="panel-form-catalogo">
+              <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:0.6rem;">
+                <div>
+                  <span class="etiqueta-seccion" style="margin:0;">GESTIÓN DE INVENTARIO</span>
+                  <h2 style="margin:0.2rem 0 1rem;font-size:1.25rem;" id="titulo-form-producto">Crear Nuevo Producto</h2>
+                </div>
+                <button type="button" class="btn-pos-secundario btn-pos-sm" id="btn-ocultar-panel-form-catalogo" title="Ocultar este panel para ver más catálogo" aria-label="Ocultar panel de creación y edición" style="flex:0 0 auto;">
+                  <i class="material-icons" style="font-size:1rem;" aria-hidden="true">chevron_right</i>
+                  <span>Ocultar panel</span>
+                </button>
+              </div>
 
               <form id="form-producto-pc" novalidate>
                 <div class="grupo-input-pos">
@@ -508,8 +574,7 @@
                   <input type="text" id="prod-nombre" class="input-pos" placeholder="Ej. Sensor Ultrasónico HC-SR04">
                 </div>
 
-                <div class="grid-dos-columnas" style="gap:0.75rem;margin-bottom:0;">
-                  <div class="grupo-input-pos">
+                <div class="grupo-input-pos">
                     <label for="prod-categoria">Categoría</label>
                     <select id="prod-categoria" class="input-pos">
                       <option value="Microcontroladores">Microcontroladores</option>
@@ -519,12 +584,38 @@
                       <option value="Laboratorio">Laboratorio</option>
                       <option value="Prototipado">Prototipado</option>
                       <option value="Sensores y Módulos">Sensores y Módulos</option>
+                      <option value="__crear_categoria__">+ Crear nueva categoría…</option>
                     </select>
+                    <span class="ayuda-campo-pos">
+                      <i class="material-icons" aria-hidden="true">delete_sweep</i>
+                      <span>Para <strong>eliminar</strong> una categoría creada: botón «Crear desde cero» → sección <strong>Mis categorías creadas</strong>.</span>
+                    </span>
+                    <div class="grupo-input-pos" id="grupo-nueva-categoria" style="margin:0.6rem 0 0;" hidden>
+                      <label for="prod-categoria-nueva">Nombre de la nueva categoría *</label>
+                      <input type="text" id="prod-categoria-nueva" class="input-pos" placeholder="Ej. Robótica Educativa" maxlength="40">
+                      <span class="ayuda-campo-pos">
+                        <i class="material-icons" aria-hidden="true">lock</i>
+                        <span>Solo el rol <strong>Gerente</strong> puede crear categorías. Las categorías existentes (plantillas) no se eliminan: la nueva se agrega a la lista.</span>
+                      </span>
+                    </div>
                   </div>
 
                   <div class="grupo-input-pos">
-                    <label for="prod-icono">Ícono visual</label>
-                    <select id="prod-icono" class="input-pos">
+                    <label id="label-prod-icono">Ícono del producto</label>
+                    <div class="icono-seleccionado-actual">
+                      <span class="icono-item-pos" id="icono-actual-preview" style="width:42px;height:42px;flex:0 0 auto;">
+                        <i class="material-icons" aria-hidden="true">memory</i>
+                      </span>
+                      <div style="flex:1;min-width:0;">
+                        <strong id="icono-actual-nombre" style="display:block;font-size:0.9rem;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Chip</strong>
+                        <span id="icono-actual-valor" class="celda-codigo" style="font-size:0.76rem;color:var(--text-secondary);">memory</span>
+                      </div>
+                    </div>
+                    <p class="ayuda-campo-pos" id="ayuda-icono-gerente">
+                      <i class="material-icons" aria-hidden="true">lock</i>
+                      <span>Solo el rol <strong>Gerente</strong> puede elegir el ícono de un producto nuevo.</span>
+                    </p>
+                    <select id="prod-icono" class="input-pos" hidden aria-hidden="true" tabindex="-1">
                       <option value="memory">Chip / Microcontrolador</option>
                       <option value="developer_board">Placa / Prototipado</option>
                       <option value="sensors">Sensor / Módulo</option>
@@ -535,13 +626,23 @@
                       <option value="battery_charging_full">Capacitor</option>
                       <option value="flash_on">Diodo</option>
                       <option value="precision_manufacturing">Soldadura / Herramienta</option>
+                      <option value="cable">Cable / Conector</option>
+                      <option value="bolt">Voltaje / Potencia</option>
+                      <option value="memory_alt">Memoria / Almacenamiento</option>
+                      <option value="router">Red / Comunicación</option>
+                      <option value="lightbulb">LED / Iluminación</option>
+                      <option value="thermostat">Temperatura / Sensor térmico</option>
                     </select>
                   </div>
-                </div>
+
+                <p class="ayuda-campo-pos" style="margin:-0.35rem 0 0.9rem;">
+                  <i class="material-icons" aria-hidden="true">info</i>
+                  <span>¿No existe la variante o componente buscado? Usa <strong>«Crear desde cero»</strong> para elegir ícono y categoría, y agrega las variantes (valor, voltaje/tolerancia y stock) en el editor de abajo.</span>
+                </p>
 
                 <div class="config-componentes" id="config-componentes" hidden>
                   <p class="aviso-variantes-categoria" id="alerta-variantes-categoria" hidden>
-                    Este producto tiene variantes. Conserva la categoría Componentes o elimina sus variantes antes de cambiarla.
+                    Este producto tiene variantes. Conserva la categoría Componentes o Microcontroladores, o elimina sus variantes antes de cambiarla. Crear variantes desde cero es exclusivo del rol Gerente.
                   </p>
                   <div class="grupo-input-pos">
                     <label for="prod-tipo-componente">Tipo de componente</label>
@@ -550,6 +651,7 @@
                       <option value="capacitor">Capacitor</option>
                       <option value="diodo">Diodo</option>
                       <option value="transistor">Transistor</option>
+                      <option value="microcontrolador">Microcontrolador</option>
                       <option value="otro">Otro componente</option>
                     </select>
                   </div>
@@ -625,7 +727,7 @@
 
         <!-- VISTA D: CLIENTES Y PROVEEDORES -->
         <section class="vista-workspace animar-vista" data-vista="directorio" id="vista-directorio" style="display:none;">
-          <div class="grid-directorio-pc">
+          <div class="grid-directorio-pc" id="grid-directorio-pc">
             <div class="panel-pos-caja">
               <div class="barra-superior-directorio">
                 <div>
@@ -636,6 +738,10 @@
                   <button type="button" class="btn-pos-primario btn-pos-sm" data-filtro-dir="todos">Todos</button>
                   <button type="button" class="btn-pos-secundario btn-pos-sm" data-filtro-dir="cliente">Clientes</button>
                   <button type="button" class="btn-pos-secundario btn-pos-sm" data-filtro-dir="proveedor">Proveedores</button>
+                  <button type="button" class="btn-pos-secundario btn-pos-sm" id="btn-ocultar-panel-directorio" title="Ocultar el panel de registro para ver más directorio" aria-label="Ocultar panel de registro">
+                    <i class="material-icons" style="font-size:1rem;" aria-hidden="true">chevron_right</i>
+                    <span>Ocultar panel</span>
+                  </button>
                   <button type="button" class="btn-pos-primario btn-pos-sm" id="btn-nuevo-directorio">
                     <i class="material-icons" style="font-size:1rem;">add</i>Crear nuevo
                   </button>
@@ -645,8 +751,8 @@
               <div class="lista-entidades-pc" id="lista-directorio-pc"></div>
             </div>
 
-            <!-- Formulario lateral de edición / creación -->
-            <div class="panel-pos-caja">
+            <!-- Formulario lateral de edición / creación (ocultable) -->
+            <div class="panel-pos-caja" id="panel-form-directorio">
               <span class="etiqueta-seccion" style="margin:0;">FICHA DE REGISTRO</span>
               <h2 style="margin:0.2rem 0 1rem;font-size:1.25rem;" id="titulo-form-entidad">Crear Nuevo Registro</h2>
 
@@ -692,7 +798,174 @@
           </div>
         </section>
 
-        <!-- VISTA E: OPCIONES Y CONFIGURACIÓN -->
+        <!-- VISTA E: ANALÍTICAS Y GESTIÓN DE FACTURAS -->
+        <section class="vista-workspace animar-vista" data-vista="analiticas" id="vista-analiticas" style="display:none;">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:1.15rem;">
+            <div>
+              <span class="etiqueta-seccion" style="margin:0;">REPORTE COMERCIAL</span>
+              <h1 style="margin:0.2rem 0 0;font-size:1.65rem;">Analíticas y Facturas</h1>
+              <p style="margin:0.35rem 0 0;font-size:0.88rem;color:var(--text-secondary);max-width:640px;line-height:1.5;">
+                Métricas de ventas, productos más vendidos y control de facturas emitidas. Al pagar o anular una factura, estos datos se actualizan de inmediato; también puedes refrescarlos manualmente.
+              </p>
+            </div>
+            <div style="display:flex;align-items:center;gap:0.55rem;flex-wrap:wrap;">
+              <span class="badge-mono" id="ana-actualizado-en" role="status">Sin actualizar</span>
+              <button type="button" class="btn-pos-secundario btn-pos-sm" id="ana-btn-actualizar">
+                <i class="material-icons" style="font-size:1rem;" aria-hidden="true">refresh</i>
+                <span>Actualizar</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Filtros -->
+          <div class="panel-pos-caja ana-filtros-panel">
+            <div class="grupo-input-pos" style="margin-bottom:0;">
+              <label for="ana-rango">
+                <i class="material-icons" aria-hidden="true">date_range</i>
+                <span>Período</span>
+              </label>
+              <select id="ana-rango" class="input-pos">
+                <option value="hoy">Hoy</option>
+                <option value="7d" selected>Últimos 7 días</option>
+                <option value="30d">Últimos 30 días</option>
+                <option value="todo">Todo el histórico</option>
+              </select>
+            </div>
+            <div class="grupo-input-pos" style="margin-bottom:0;">
+              <label for="ana-producto">
+                <i class="material-icons" aria-hidden="true">inventory_2</i>
+                <span>Producto</span>
+              </label>
+              <select id="ana-producto" class="input-pos">
+                <option value="">Todos los productos</option>
+              </select>
+            </div>
+            <div class="grupo-input-pos" style="margin-bottom:0;">
+              <label for="ana-categoria">
+                <i class="material-icons" aria-hidden="true">category</i>
+                <span>Categoría</span>
+              </label>
+              <select id="ana-categoria" class="input-pos">
+                <option value="">Todas las categorías</option>
+              </select>
+            </div>
+            <div class="grupo-input-pos" style="margin-bottom:0;">
+              <label for="ana-buscar-factura">
+                <i class="material-icons" aria-hidden="true">search</i>
+                <span>Buscar factura (n.º o cliente)</span>
+              </label>
+              <input type="text" id="ana-buscar-factura" class="input-pos" placeholder="Ej. FAC-2026-0105 o ValleTech">
+            </div>
+          </div>
+
+          <!-- KPIs del período filtrado (solo facturas emitidas) -->
+          <div class="grid-accesos-rapidos-pc ana-kpis-grid" style="margin-bottom:1.25rem;">
+            <div class="tarjeta-metrica-pc">
+              <span class="etiqueta">Ventas del período</span>
+              <span class="valor" id="ana-kpi-ventas">$ 0</span>
+            </div>
+            <div class="tarjeta-metrica-pc">
+              <span class="etiqueta">Facturas emitidas</span>
+              <span class="valor" id="ana-kpi-facturas">0</span>
+            </div>
+            <div class="tarjeta-metrica-pc">
+              <span class="etiqueta">Unidades vendidas</span>
+              <span class="valor" id="ana-kpi-unidades">0</span>
+            </div>
+            <div class="tarjeta-metrica-pc">
+              <span class="etiqueta">Ticket promedio</span>
+              <span class="valor" id="ana-kpi-ticket">$ 0</span>
+            </div>
+          </div>
+
+          <div class="ana-grid-graficas" style="margin-bottom:1.25rem;">
+            <!-- Gráfica de ventas -->
+            <div class="panel-pos-caja">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;flex-wrap:wrap;margin-bottom:0.85rem;">
+                <div>
+                  <span class="etiqueta-seccion" style="margin:0;">GRÁFICA</span>
+                  <h2 style="margin:0.2rem 0 0;font-size:1.15rem;" id="ana-titulo-grafica">Ventas por día</h2>
+                </div>
+                <span class="badge-mono" id="ana-leyenda-grafica">Por día</span>
+              </div>
+              <div class="ana-grafica-barras" id="ana-grafica-barras" role="img" aria-label="Gráfica de ventas del período seleccionado"></div>
+              <div class="ana-estado-vacio" id="ana-grafica-vacia" hidden>
+                <i class="material-icons" aria-hidden="true">bar_chart</i>
+                <p>No hay ventas en este período con los filtros actuales.</p>
+                <span>Registra una venta en Facturación o cambia el período/producto.</span>
+              </div>
+            </div>
+
+            <!-- Métodos de pago -->
+            <div class="panel-pos-caja">
+              <span class="etiqueta-seccion" style="margin:0;">MÉTODOS DE PAGO</span>
+              <h2 style="margin:0.2rem 0 0.9rem;font-size:1.15rem;">Distribución por pago</h2>
+              <div class="ana-donut-wrap">
+                <div class="ana-donut" id="ana-donut" role="img" aria-label="Distribución de métodos de pago"></div>
+                <div class="ana-leyenda-pagos" id="ana-leyenda-pagos"></div>
+              </div>
+              <div class="ana-estado-vacio" id="ana-pagos-vacio" hidden>
+                <i class="material-icons" aria-hidden="true">payments</i>
+                <p>Sin movimientos de pago en este período.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Más vendidos -->
+          <div class="panel-pos-caja" style="margin-bottom:1.25rem;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;flex-wrap:wrap;margin-bottom:0.9rem;">
+              <div>
+                <span class="etiqueta-seccion" style="margin:0;">RANKING</span>
+                <h2 style="margin:0.2rem 0 0;font-size:1.2rem;">Productos más vendidos</h2>
+              </div>
+              <span class="badge-mono">Unidades · Ingresos por ítem</span>
+            </div>
+            <div class="ana-top-lista" id="ana-top-productos"></div>
+            <div class="ana-estado-vacio" id="ana-top-vacio" hidden>
+              <i class="material-icons" aria-hidden="true">leaderboard</i>
+              <p>Aún no hay productos vendidos en este período.</p>
+              <span>Cuando se pague una factura, el ranking se actualizará automáticamente.</span>
+            </div>
+          </div>
+
+          <!-- Gestión de facturas -->
+          <div class="panel-pos-caja">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:0.75rem;flex-wrap:wrap;margin-bottom:0.9rem;">
+              <div>
+                <span class="etiqueta-seccion" style="margin:0;">CONTROL DE COMPROBANTES</span>
+                <h2 style="margin:0.2rem 0 0;font-size:1.2rem;">Facturas recientes</h2>
+                <p style="margin:0.3rem 0 0;font-size:0.84rem;color:var(--text-secondary);line-height:1.5;">
+                  Anular una factura devuelve el stock vendido y la excluye de ventas y métricas. Una factura anulada puede eliminarse definitivamente.
+                </p>
+              </div>
+              <span class="badge-mono" id="ana-facturas-count">0 facturas</span>
+            </div>
+            <div style="overflow-x:auto;">
+              <table class="tabla-pos" aria-label="Tabla de facturas emitidas y anuladas">
+                <thead>
+                  <tr>
+                    <th>Factura</th>
+                    <th>Fecha</th>
+                    <th>Cliente</th>
+                    <th>Detalle</th>
+                    <th>Método</th>
+                    <th>Total</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="ana-tabla-facturas"></tbody>
+              </table>
+            </div>
+            <div class="ana-estado-vacio" id="ana-facturas-vacio" hidden>
+              <i class="material-icons" aria-hidden="true">receipt_long</i>
+              <p>No se encontraron facturas con los filtros actuales.</p>
+              <span>Prueba con otro período o borra la búsqueda.</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- VISTA F: OPCIONES Y CONFIGURACIÓN -->
         <section class="vista-workspace animar-vista" data-vista="opciones" id="vista-opciones" style="display:none;">
           <div style="margin-bottom:1.25rem;">
             <span class="etiqueta-seccion" style="margin:0;">ADMINISTRACIÓN DEL SISTEMA</span>
@@ -1041,7 +1314,7 @@
                       <input type="text" id="colab-documento" class="input-pos" placeholder="Ej. CC 1.116.450.210">
                     </div>
                     <div class="grupo-input-pos">
-                      <label for="colab-cargo">Cargo</label>
+                      <label for="colab-cargo">Puesto / Cargo</label>
                       <input type="text" id="colab-cargo" class="input-pos" placeholder="Ej. Cajero Principal">
                     </div>
                   </div>
@@ -1067,6 +1340,31 @@
                         <option value="inactivo">Inactivo</option>
                       </select>
                     </div>
+                  </div>
+                  <div class="grid-dos-columnas" style="gap:0.65rem;margin-bottom:0;">
+                    <div class="grupo-input-pos">
+                      <label for="colab-fecha-ingreso">Fecha de inicio *</label>
+                      <input type="date" id="colab-fecha-ingreso" class="input-pos" required>
+                      <span class="ayuda-campo-pos">Obligatoria: fecha en que el colaborador inició en la empresa.</span>
+                    </div>
+                    <div class="grupo-input-pos">
+                      <label for="colab-foto">Imagen del colaborador (opcional)</label>
+                      <div style="display:flex;align-items:center;gap:0.6rem;">
+                        <span class="avatar-circular-entidad" id="colab-foto-preview" style="flex:0 0 auto;">
+                          <i class="material-icons" aria-hidden="true">person</i>
+                        </span>
+                        <label class="btn-pos-secundario btn-pos-sm" style="cursor:pointer;margin:0;">
+                          <i class="material-icons" style="font-size:1rem;">add_photo_alternate</i>Subir foto
+                          <input type="file" id="colab-foto" accept="image/*" hidden>
+                        </label>
+                        <button type="button" class="btn-pos-secundario btn-pos-sm" id="btn-quitar-foto-colab" style="color:#ef4444;display:none;">Quitar</button>
+                      </div>
+                      <span class="ayuda-campo-pos">Se recorta en círculo con zoom, igual que el perfil de usuario.</span>
+                    </div>
+                  </div>
+                  <div class="grupo-input-pos">
+                    <label for="colab-descripcion">Descripción / notas del colaborador (opcional)</label>
+                    <textarea id="colab-descripcion" class="input-pos" style="height:72px;padding-top:0.65rem;resize:vertical;" placeholder="Ej. Turno habitual de mañana, cajero principal, capacitado en arqueos..."></textarea>
                   </div>
                   <div style="display:flex;gap:0.65rem;margin-top:0.5rem;">
                     <button type="button" class="btn-pos-secundario btn-pos-sm" id="btn-descartar-colaborador" style="flex:1;">Limpiar</button>
@@ -1097,6 +1395,19 @@
                       Registra el monto base en efectivo con el que inicia el mostrador.
                     </p>
                     <form id="form-abrir-turno" novalidate>
+                      <div class="grid-dos-columnas" style="gap:0.65rem;margin-bottom:0;">
+                        <div class="grupo-input-pos">
+                          <label for="turno-tipo-select">Tipo de turno</label>
+                          <select id="turno-tipo-select" class="input-pos">
+                            <option value="dia">Día (06:00 – 18:00)</option>
+                            <option value="noche">Noche (18:00 – 06:00)</option>
+                          </select>
+                        </div>
+                        <div class="grupo-input-pos">
+                          <label for="turno-responsable-select">Quién toma la caja</label>
+                          <select id="turno-responsable-select" class="input-pos"></select>
+                        </div>
+                      </div>
                       <div class="grupo-input-pos">
                         <label for="turno-base-inicial">Base inicial en efectivo (COP) *</label>
                         <input type="number" id="turno-base-inicial" class="input-pos celda-codigo" min="0" step="1000" value="150000" placeholder="Ej. 150000">
@@ -1183,12 +1494,18 @@
             </div>
           </div>
 
-          <!-- Subpanel 4: Análisis -->
+          <!-- Subpanel 4: Análisis (acceso rápido; la vista completa vive en Analíticas) -->
           <div class="tarjeta-seccion subpanel-opcion-pc" id="subpanel-analisis" style="display:none;">
-            <h3 style="margin:0 0 0.75rem;">Parámetros de Reportes Comerciales</h3>
-            <p class="texto-seccion">
-              Los reportes consolidan automáticamente las facturas emitidas por mostrador, permitiendo filtrar por rango diario, mensual o anual y detectar novedades de caja.
+            <span class="etiqueta-seccion" style="margin:0;">REPORTES COMERCIALES</span>
+            <h3 style="margin:0.2rem 0 0.75rem;">Parámetros de Reportes Comerciales</h3>
+            <p class="texto-seccion" style="margin-bottom:0.9rem;">
+              Los reportes consolidan automáticamente las facturas emitidas por mostrador. La vista completa de analíticas permite filtrar por período y producto, ver gráficas, el ranking de más vendidos y anular/eliminar facturas.
             </p>
+            <p class="texto-seccion" style="margin-bottom:1rem;"><strong style="color:var(--text-primary);">Más vendido:</strong> <span id="resumen-analisis-opciones">Aún no hay ventas registradas.</span></p>
+            <button type="button" class="btn-pos-primario btn-pos-sm" data-nav-vista="analiticas">
+              <i class="material-icons" style="font-size:1rem;" aria-hidden="true">analytics</i>
+              <span>Abrir Analíticas y facturas</span>
+            </button>
           </div>
         </section>
 
@@ -1199,6 +1516,86 @@
           <strong>ElPuntoTech</strong> · Plataforma POS · "Control preciso y tecnología inteligente para tu punto de venta. "
         </div>
       </footer>
+    </div>
+
+    <!-- MODAL CREAR DESDE CERO: biblioteca completa de íconos + categoría (nueva o existente) -->
+    <div class="overlay-modal-pos oculto" id="modal-desde-cero-overlay" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-desde-cero">
+      <div class="tarjeta-modal-pos" style="max-width:640px;max-height:92vh;display:flex;flex-direction:column;">
+        <div class="cabecera-modal-pos">
+          <div style="display:flex;align-items:center;gap:0.65rem;">
+            <div class="icono-item-pos" style="width:36px;height:36px;">
+              <i class="material-icons" aria-hidden="true">add_circle</i>
+            </div>
+            <div>
+              <h3 id="titulo-modal-desde-cero" style="margin:0;font-size:1.05rem;color:var(--text-primary);">Crear desde cero</h3>
+              <span style="font-size:0.78rem;color:var(--text-secondary);">Elige un ícono de la biblioteca completa y usa una categoría existente o crea una nueva</span>
+            </div>
+          </div>
+          <button type="button" class="boton-cerrar-modal" id="btn-cerrar-modal-desde-cero" title="Cerrar" aria-label="Cerrar">
+            <i class="material-icons" style="font-size:1.15rem;" aria-hidden="true">close</i>
+          </button>
+        </div>
+
+        <div class="cuerpo-modal-pos" style="overflow-y:auto;">
+          <!-- Biblioteca de íconos -->
+          <div class="grupo-input-pos" style="margin-bottom:0;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:0.6rem;flex-wrap:wrap;">
+              <label for="buscador-iconos-modal" style="margin:0;">
+                <i class="material-icons" aria-hidden="true">palette</i>
+                <span>Ícono del producto (todos los relevantes)</span>
+              </label>
+              <span class="badge-mono" id="contador-iconos-modal">0 iconos</span>
+            </div>
+            <input type="text" id="buscador-iconos-modal" class="input-pos" placeholder="Buscar ícono: chip, sensor, cable, batería, cámara…" style="margin-bottom:0.6rem;">
+            <div class="selector-iconos-grid" id="selector-iconos-grid" role="listbox" aria-label="Biblioteca de íconos"></div>
+            <div class="ana-estado-vacio" id="iconos-vacio-modal" hidden style="margin-top:0.6rem;">
+              <i class="material-icons" aria-hidden="true">search_off</i>
+              <p>Ningún ícono coincide con la búsqueda.</p>
+              <span>Prueba con otra palabra (ej. «power», «wifi», «sensor»).</span>
+            </div>
+            <span class="ayuda-campo-pos">
+              <i class="material-icons" aria-hidden="true">lock</i>
+              <span>La biblioteca completa está disponible únicamente para el rol <strong>Gerente</strong>.</span>
+            </span>
+          </div>
+
+          <!-- Categoría: usar existente o crear nueva -->
+          <div class="grupo-input-pos" style="margin-bottom:0;">
+            <label>
+              <i class="material-icons" aria-hidden="true">category</i>
+              <span>Categoría del producto</span>
+            </label>
+            <label class="check-permiso-pill" style="display:flex;margin-bottom:0.5rem;">
+              <input type="radio" name="modo-categoria-modal" id="radio-categoria-existente-modal" value="existente" checked>
+              <span style="margin-left:0.45rem;">Usar una categoría existente</span>
+            </label>
+            <select id="sel-categoria-modal" class="input-pos"></select>
+            <label class="check-permiso-pill" style="display:flex;margin:0.7rem 0 0.5rem;">
+              <input type="radio" name="modo-categoria-modal" id="radio-categoria-nueva-modal" value="nueva">
+              <span style="margin-left:0.45rem;">Crear una categoría nueva</span>
+            </label>
+            <input type="text" id="inp-categoria-modal" class="input-pos" placeholder="Ej. Robótica Educativa" maxlength="40" disabled>
+            <span class="ayuda-campo-pos">Las categorías base (plantillas) no se eliminan. Las que crees aparecerán en la lista de abajo y podrás borrarlas desde ahí.</span>
+          </div>
+
+          <!-- Categorías creadas (eliminables) -->
+          <div class="grupo-input-pos" style="margin-bottom:0;">
+            <label>
+              <i class="material-icons" aria-hidden="true">delete_sweep</i>
+              <span>Mis categorías creadas</span>
+            </label>
+            <div id="lista-categorias-personalizadas"></div>
+          </div>
+        </div>
+
+        <div class="pie-modal-pos">
+          <button type="button" class="btn-pos-secundario btn-pos-sm" id="btn-cancelar-desde-cero">Cancelar</button>
+          <button type="button" class="btn-pos-primario btn-pos-sm" id="btn-aplicar-desde-cero">
+            <i class="material-icons" style="font-size:1rem;" aria-hidden="true">check</i>
+            <span>Aplicar ícono y categoría</span>
+          </button>
+        </div>
+      </div>
     </div>
 
     <!-- OVERLAY / MODAL DE DESCUENTO EN FACTURACIÓN -->
@@ -1252,6 +1649,10 @@
               <span id="label-valor-descuento">Cuánto descuento (%) *</span>
             </label>
             <input type="number" id="input-valor-descuento" class="input-pos celda-codigo" min="0" max="100" step="1" placeholder="Ej. 10">
+            <span class="ayuda-campo-pos">
+              <i class="material-icons" aria-hidden="true">lock</i>
+              <span>Descuentos de más del <strong>20%</strong> requieren permiso del rol <strong>Gerente</strong>.</span>
+            </span>
           </div>
 
           <div class="grupo-input-pos" style="margin-bottom:0;">
