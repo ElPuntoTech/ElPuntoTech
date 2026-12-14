@@ -1,6 +1,6 @@
 /* ElPuntoTech — Service Worker (PWA instalable + uso sin conexión)
    Sube la versión del caché cuando cambies archivos del app shell. */
-const CACHE_NAME = 'elpuntotech-v1';
+const CACHE_NAME = 'elpuntotech-v3';
 const APP_SHELL = [
   './',
   './index.html',
@@ -46,8 +46,12 @@ self.addEventListener('fetch', function (event) {
   const request = event.request;
   if (request.method !== 'GET') return;
 
-  // Navegaciones: red primero, respaldo en caché (la app funciona sin conexión)
-  if (request.mode === 'navigate') {
+  // Navegaciones y código de la app (HTML/JS/CSS/manifest): red primero para
+  // nunca mezclar versiones; la caché queda como respaldo sin conexión.
+  const urlPeticion = new URL(request.url);
+  const esMismoOrigen = urlPeticion.origin === self.location.origin;
+  const esCodigoApp = /\.(js|css|webmanifest)$/.test(urlPeticion.pathname);
+  if (request.mode === 'navigate' || (esMismoOrigen && esCodigoApp)) {
     event.respondWith(
       fetch(request)
         .then(function (respuesta) {

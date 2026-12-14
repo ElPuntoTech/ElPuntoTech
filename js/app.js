@@ -2699,6 +2699,44 @@
       }
     }
 
+    // Cambio en vivo según el efectivo recibido (recibido − total)
+    function obtenerTotalTicketActual() {
+      const subtotalActual = carritoFactura.reduce(function (acc, i) {
+        return acc + i.precio * i.cantidad;
+      }, 0);
+      return calcularDescuentoFactura(subtotalActual, descuentoTipo, descuentoValor).total;
+    }
+
+    function actualizarCambioEfectivo() {
+      const selPagoCambio = document.getElementById('select-metodo-pago');
+      const inpRecibidoCambio = document.getElementById('input-monto-recibido');
+      const grupoRecibido = document.getElementById('grupo-monto-recibido');
+      const lineaCambio = document.getElementById('linea-cambio-efectivo');
+      const textoCambio = document.getElementById('texto-cambio-efectivo');
+      const valorCambio = document.getElementById('valor-cambio-efectivo');
+      if (!inpRecibidoCambio || !lineaCambio) return;
+      const esEfectivo = !selPagoCambio || selPagoCambio.value === 'efectivo';
+      if (grupoRecibido) grupoRecibido.classList.toggle('oculto', !esEfectivo);
+      if (!esEfectivo) {
+        lineaCambio.classList.add('oculto');
+        return;
+      }
+      const totalActual = obtenerTotalTicketActual();
+      const recibidoActual = Number(inpRecibidoCambio.value) || 0;
+      if (!recibidoActual || totalActual <= 0) {
+        lineaCambio.classList.add('oculto');
+        return;
+      }
+      lineaCambio.classList.remove('oculto');
+      const alcanza = recibidoActual >= totalActual;
+      lineaCambio.classList.toggle('cambio-ok', alcanza);
+      lineaCambio.classList.toggle('cambio-faltante', !alcanza);
+      if (textoCambio) textoCambio.textContent = alcanza ? 'Cambio a devolver:' : 'Falta para completar:';
+      if (valorCambio) {
+        valorCambio.textContent = formatoCOP(alcanza ? recibidoActual - totalActual : totalActual - recibidoActual);
+      }
+    }
+
     function renderizarTicketFactura() {
       const listaEl = document.getElementById('items-ticket-factura');
       const subEl = document.getElementById('factura-subtotal');
@@ -2715,6 +2753,13 @@
       } else {
         listaEl.innerHTML = carritoFactura
           .map(function (item) {
+            const prodLineaCant = productos.find(function (p) {
+              return p.id === (item.productoId || item.id);
+            });
+            const varLineaCant = prodLineaCant && (prodLineaCant.variantes || []).find(function (v) {
+              return v.id === item.varianteId;
+            });
+            const stockMaxCant = varLineaCant ? varLineaCant.stock : (prodLineaCant ? prodLineaCant.stock : item.cantidad);
             return (
               '<div class="item-ticket-linea">' +
               '<div style="flex:1;min-width:0;">' +
@@ -2731,19 +2776,16 @@
               ' c/u</span>' +
               '</div>' +
               '<div class="controles-cant-ticket">' +
-              '<button type="button" class="btn-mini-cant" aria-label="Disminuir cantidad de ' +
+              '<label class="texto-solo-lector" for="cant-' + escaparHTML(item.id) + '">Cantidad de ' +
               escaparHTML(item.nombre + (item.detalleVariante ? ' ' + item.detalleVariante : '')) +
-              '" data-cant-delta="-1" data-sku="' +
-              item.id +
-              '">-</button>' +
-              '<span style="min-width:20px;text-align:center;font-weight:700;">' +
+              '</label>' +
+              '<input type="number" class="input-cantidad-ticket celda-codigo" id="cant-' + escaparHTML(item.id) + '" value="' +
               item.cantidad +
-              '</span>' +
-              '<button type="button" class="btn-mini-cant" aria-label="Aumentar cantidad de ' +
+              '" min="1" max="' + stockMaxCant + '" step="1" inputmode="numeric" data-cantidad-sku="' +
+              escaparHTML(item.id) +
+              '" title="Cantidad (máx. ' + stockMaxCant + ' en stock)" aria-label="Cantidad de ' +
               escaparHTML(item.nombre + (item.detalleVariante ? ' ' + item.detalleVariante : '')) +
-              '" data-cant-delta="1" data-sku="' +
-              item.id +
-              '">+</button>' +
+              '">' +
               '<button type="button" class="btn-mini-cant" style="color:#ef4444;" aria-label="Quitar ' +
               escaparHTML(item.nombre + (item.detalleVariante ? ' ' + item.detalleVariante : '')) +
               ' de la factura" data-quitar-sku="' +
@@ -2756,41 +2798,38 @@
           .join('');
       }
 
-      listaEl.querySelectorAll('[data-cant-delta]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          const sku = btn.dataset.sku;
-          const delta = Number(btn.dataset.cantDelta);
+      // Cantidad editable con número (sin botones +/−): valida entero >= 1 y tope de stock
+      listaEl.querySelectorAll('[data-cantidad-sku]').forEach(function (inp) {
+        inp.addEventListener('change', function () {
+          const sku = inp.dataset.cantidadSku;
           const idx = carritoFactura.findIndex(function (i) {
             return i.id === sku;
           });
           if (idx === -1) return;
-          if (delta > 0) {
-            const linea = carritoFactura[idx];
-            const productoLinea = productos.find(function (p) {
-              return p.id === (linea.productoId || linea.id);
-            });
-            const varianteLinea = productoLinea && (productoLinea.variantes || []).find(function (v) {
-              return v.id === linea.varianteId;
-            });
-            const stockLinea = varianteLinea ? varianteLinea.stock : productoLinea && productoLinea.stock;
-            if (!productoLinea || carritoFactura[idx].cantidad >= stockLinea) {
-              mostrarNotificacion('Stock máximo alcanzado para ' + linea.nombre, 'warning');
-              return;
-            }
+          const linea = carritoFactura[idx];
+          const productoLinea = productos.find(function (p) {
+            return p.id === (linea.productoId || linea.id);
+          });
+          const varianteLinea = productoLinea && (productoLinea.variantes || []).find(function (v) {
+            return v.id === linea.varianteId;
+          });
+          const stockLinea = varianteLinea ? varianteLinea.stock : (productoLinea ? productoLinea.stock : linea.cantidad);
+          let nuevaCantidad = parseInt(inp.value, 10);
+          if (isNaN(nuevaCantidad) || nuevaCantidad < 1) {
+            mostrarNotificacion('La cantidad mínima es 1. Para retirar el producto usa la ×.', 'warning');
+            renderizarTicketFactura();
+            return;
           }
-          carritoFactura[idx].cantidad += delta;
-          if (carritoFactura[idx].cantidad <= 0) {
-            if (window.anunciarAccesibilidadPOS) {
-              window.anunciarAccesibilidadPOS('Producto quitado de la factura: ' + carritoFactura[idx].nombre);
-            }
-            carritoFactura.splice(idx, 1);
-          } else if (window.anunciarAccesibilidadPOS) {
-            window.anunciarAccesibilidadPOS(
-              'Cantidad de ' +
-                carritoFactura[idx].nombre +
-                ': ' +
-                carritoFactura[idx].cantidad
+          if (nuevaCantidad > stockLinea) {
+            nuevaCantidad = stockLinea;
+            mostrarNotificacion(
+              'Stock máximo alcanzado para ' + linea.nombre + ' (' + stockLinea + ' und.).',
+              'warning'
             );
+          }
+          linea.cantidad = nuevaCantidad;
+          if (window.anunciarAccesibilidadPOS) {
+            window.anunciarAccesibilidadPOS('Cantidad de ' + linea.nombre + ': ' + linea.cantidad);
           }
           renderizarTicketFactura();
         });
@@ -2842,7 +2881,30 @@
           spanBtn.textContent = descuentoValor > 0 ? 'Descuento (' + resDesc.etiqueta + ')' : 'Descuento';
         }
       }
+
+      actualizarCambioEfectivo();
     }
+
+    const inpMontoRecibidoEfectivo = document.getElementById('input-monto-recibido');
+    if (inpMontoRecibidoEfectivo) {
+      inpMontoRecibidoEfectivo.addEventListener('input', actualizarCambioEfectivo);
+    }
+    const selMetodoPagoEfectivo = document.getElementById('select-metodo-pago');
+    if (selMetodoPagoEfectivo) {
+      selMetodoPagoEfectivo.addEventListener('change', actualizarCambioEfectivo);
+    }
+    document.querySelectorAll('[data-monto-chip]').forEach(function (chipMonto) {
+      chipMonto.addEventListener('click', function () {
+        const inpMonto = document.getElementById('input-monto-recibido');
+        if (!inpMonto) return;
+        inpMonto.value = chipMonto.dataset.montoChip === 'exacto'
+          ? String(Math.round(obtenerTotalTicketActual()))
+          : chipMonto.dataset.montoChip;
+        actualizarCambioEfectivo();
+        inpMonto.focus();
+      });
+    });
+    actualizarCambioEfectivo();
 
     const inputBuscarPos = document.getElementById('buscador-productos-pos');
     if (inputBuscarPos) {
@@ -3348,6 +3410,14 @@ function formatearMiles(num) {
       return f.toLocaleDateString('es-CO') + ' ' + f.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' });
     }
 
+    function formatoCortoCOP(valor) {
+      if (valor >= 1000000) {
+        return '$' + (valor / 1000000).toFixed(1).replace('.', ',').replace(',0', '') + ' M';
+      }
+      if (valor >= 1000) return '$' + Math.round(valor / 1000) + 'k';
+      return formatoCOP(valor);
+    }
+
     function etiquetaMetodoPago(valor) {
       if (valor === 'transferencia') return 'Transferencia / Nequi';
       if (valor === 'tarjeta') return 'Tarjeta';
@@ -3543,7 +3613,9 @@ function formatearMiles(num) {
           const altura = hayVentasGrafica ? Math.max(3, Math.round((b.valor / maxBucket) * 100)) : 0;
           return (
             '<div class="ana-barra-col" title="' + (b.etiqueta ? escaparHTML(b.etiqueta) + ' · ' : '') + formatoCOP(b.valor) + '">' +
-            '<span class="ana-barra-valor">' + (b.valor ? formatoCOP(b.valor) : '') + '</span>' +
+            '<span class="ana-barra-valor">' + (b.valor
+              ? (window.matchMedia('(max-width: 640px)').matches ? formatoCortoCOP(b.valor) : formatoCOP(b.valor))
+              : '') + '</span>' +
             '<div class="ana-barra" style="height:' + altura + '%;"></div>' +
             '<span class="ana-barra-etiqueta">' + escaparHTML(b.etiqueta) + '</span>' +
             '</div>'
@@ -3629,14 +3701,14 @@ function formatearMiles(num) {
           const anulada = f.estado === 'anulada';
           return (
             '<tr>' +
-            '<td class="celda-codigo">' + escaparHTML(f.id) + '</td>' +
-            '<td style="white-space:nowrap;">' + formatearFechaHoraFactura(f.fechaISO) + '</td>' +
-            '<td><strong style="color:var(--text-primary);">' + escaparHTML(f.cliente ? f.cliente.nombre : '—') + '</strong><span style="display:block;font-size:0.76rem;color:var(--text-secondary);">' + escaparHTML(f.cliente ? f.cliente.documento : '') + '</span></td>' +
-            '<td style="max-width:230px;"><span style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + escaparHTML(detalle) + '">' + escaparHTML(detalle) + '</span></td>' +
-            '<td>' + etiquetaMetodoPago(f.metodoPago) + '</td>' +
-            '<td class="celda-codigo">' + formatoCOP(f.total || 0) + '</td>' +
-            '<td><span class="badge-estado-factura ' + (anulada ? 'anulada' : 'emitida') + '">' + (anulada ? 'Anulada' : 'Emitida') + '</span></td>' +
-            '<td><div class="acciones-factura">' +
+            '<td class="celda-codigo" data-label="Factura">' + escaparHTML(f.id) + '</td>' +
+            '<td style="white-space:nowrap;" data-label="Fecha">' + formatearFechaHoraFactura(f.fechaISO) + '</td>' +
+            '<td data-label="Cliente"><strong style="color:var(--text-primary);">' + escaparHTML(f.cliente ? f.cliente.nombre : '—') + '</strong><span style="display:block;font-size:0.76rem;color:var(--text-secondary);">' + escaparHTML(f.cliente ? f.cliente.documento : '') + '</span></td>' +
+            '<td style="max-width:230px;" data-label="Detalle"><span style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + escaparHTML(detalle) + '">' + escaparHTML(detalle) + '</span></td>' +
+            '<td data-label="Método de pago">' + etiquetaMetodoPago(f.metodoPago) + '</td>' +
+            '<td class="celda-codigo" data-label="Total">' + formatoCOP(f.total || 0) + '</td>' +
+            '<td data-label="Estado"><span class="badge-estado-factura ' + (anulada ? 'anulada' : 'emitida') + '">' + (anulada ? 'Anulada' : 'Emitida') + '</span></td>' +
+            '<td data-label="Acciones"><div class="acciones-factura">' +
             '<button type="button" class="btn-pos-secundario btn-pos-sm" data-ana-ver="' + escaparHTML(f.id) + '" title="Ver comprobante" aria-label="Ver factura ' + escaparHTML(f.id) + '"><i class="material-icons" style="font-size:0.95rem;">visibility</i></button>' +
             (anulada
               ? '<button type="button" class="btn-pos-secundario btn-pos-sm" style="color:#ef4444;" data-ana-eliminar="' + escaparHTML(f.id) + '" title="Eliminar factura anulada" aria-label="Eliminar factura anulada ' + escaparHTML(f.id) + '"><i class="material-icons" style="font-size:0.95rem;">delete</i></button>'
@@ -3824,6 +3896,18 @@ function formatearMiles(num) {
         const selPago = document.getElementById('select-metodo-pago');
         const inpRecibido = document.getElementById('input-monto-recibido');
         const selTipo = document.getElementById('select-tipo-impresion-factura');
+
+        // Efectivo digitado: debe alcanzar el total (el cambio se calcula en vivo)
+        const montoRecibidoPago = Number(inpRecibido ? inpRecibido.value : 0) || 0;
+        if (selPago && selPago.value === 'efectivo' && montoRecibidoPago > 0 && montoRecibidoPago < total) {
+          mostrarNotificacion(
+            'El efectivo recibido (' + formatoCOP(montoRecibidoPago) + ') no alcanza el total (' +
+              formatoCOP(total) + '). Faltan ' + formatoCOP(total - montoRecibidoPago) + '.',
+            'warning'
+          );
+          if (inpRecibido) inpRecibido.focus();
+          return;
+        }
 
         ultimaFacturaEmitida = {
           consecutivo: consecutivoFactura,
